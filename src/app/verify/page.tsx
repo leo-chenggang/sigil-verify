@@ -1,6 +1,7 @@
 "use client";
 // MIG 认证工作台（登录后）：证书列表 + 权责分离提示
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 type CertItem = {
   id: string;
@@ -12,6 +13,7 @@ type CertItem = {
 };
 
 export default function VerifyPage() {
+  const t = useTranslations();
   const [list, setList] = useState<CertItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,9 +38,9 @@ export default function VerifyPage() {
         <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#ff9900" }}>Verify</span></span>
         <span style={{ fontSize: 11, color: "#ccc", border: "1px solid #555", padding: "2px 8px", borderRadius: 3 }}>认证工作台</span>
         <nav style={{ marginLeft: "auto", display: "flex", gap: 12 }}>
-          <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>公开核验</a>
-          <a href="/supplier" style={{ color: "#ccc", textDecoration: "none" }}>商家认证</a>
-          <a href="/verify" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>认证工作台</a>
+          <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.publicVerify")}</a>
+          <a href="/supplier" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.supplier")}</a>
+          <a href="/verify" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t("nav.workbench")}</a>
         </nav>
       </header>
 

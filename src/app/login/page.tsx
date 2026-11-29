@@ -1,9 +1,11 @@
 "use client";
 // 登录页（调 /api/auth/login，token 存 localStorage）
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
+  const t = useTranslations();
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

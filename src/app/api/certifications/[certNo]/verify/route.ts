@@ -5,6 +5,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sha256Hex } from "@/lib/hash";
 import { ok, fail, Err } from "@/lib/error";
+
+export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
 import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 type Params = { params: Promise<{ certNo: string }> };

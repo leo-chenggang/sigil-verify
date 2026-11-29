@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyToken, extractToken } from "@/lib/auth";
 import { ok, fail, Err } from "@/lib/error";
+
+export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
 import { canAccessSupplier } from "@/lib/resolve";
 
 // GET 寄样列表（MIG 全量 / SUPPLIER 自己的，金鱼 drift 4.2 读路径修复）

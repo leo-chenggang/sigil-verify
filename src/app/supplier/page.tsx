@@ -2,8 +2,10 @@
 // 商家认证端：入驻申请 + 寄样入口
 // 金鱼 drift 3.7 修复：静态 mock → 接 register API（注册 + 建 CertSupplier）
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export default function SupplierPage() {
+  const t = useTranslations();
   const [form, setForm] = useState({ companyName: "", email: "", name: "", password: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,9 +46,9 @@ export default function SupplierPage() {
         <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#ff9900" }}>Verify</span></span>
         <span style={{ fontSize: 11, color: "#ccc", border: "1px solid #555", padding: "2px 8px", borderRadius: 3 }}>商家认证</span>
         <nav style={{ marginLeft: "auto", display: "flex", gap: 12 }}>
-          <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>公开核验</a>
-          <a href="/supplier" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>商家认证</a>
-          <a href="/verify" style={{ color: "#ccc", textDecoration: "none" }}>认证工作台</a>
+          <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.publicVerify")}</a>
+          <a href="/supplier" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t("nav.supplier")}</a>
+          <a href="/verify" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.workbench")}</a>
         </nav>
       </header>
 

@@ -6,6 +6,8 @@ import { verifyToken, extractToken } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
 import { ok, fail, Err } from "@/lib/error";
 
+export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
+
 export async function GET(req: NextRequest) {
   const token = extractToken(req.headers.get("authorization"));
   const user = token ? await verifyToken(token) : null;
