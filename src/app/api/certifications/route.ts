@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyToken, extractToken } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
 import { ok, fail, Err } from "@/lib/error";
+import { notifyPortalCertStatus } from "@/lib/portalCallback";
 
 export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
 
@@ -112,6 +113,9 @@ export async function POST(req: NextRequest) {
       status: "ACTIVE",
     },
   });
+
+  // 徽章回链（方案③第二阶段）：签发后回调门户回写 Product.certStatus（fire-and-forget 不阻塞主流程）
+  void notifyPortalCertStatus({ certNo, status: "ACTIVE" });
 
   return NextResponse.json(ok({ id: cert.id, certNo: cert.certNo }));
 }

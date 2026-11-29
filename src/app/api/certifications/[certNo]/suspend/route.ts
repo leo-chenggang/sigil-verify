@@ -6,6 +6,7 @@ import { verifyToken, extractToken } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
 import { canTransitionCert } from "@/lib/stateMachine";
 import { ok, fail, Err } from "@/lib/error";
+import { notifyPortalCertStatus } from "@/lib/portalCallback";
 
 type Params = { params: Promise<{ certNo: string }> };
 
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (updated.count === 0) {
     return NextResponse.json(fail(Err.STATE, "状态已被并发修改，请刷新重试"), { status: 409 });
   }
+
+  // 徽章回链（方案③第二阶段）：暂停后回调门户回写 Product.certStatus
+  void notifyPortalCertStatus({ certNo, status: "SUSPENDED" });
 
   return NextResponse.json(ok({ certNo, newStatus: "SUSPENDED" }));
 }

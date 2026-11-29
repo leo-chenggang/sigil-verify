@@ -19,7 +19,7 @@ export default function Header() {
         <div style={{ marginLeft: "auto", display: "flex", gap: 16, alignItems: "center" }}>
           <Link href="/cert" style={{ color: "#fff", textDecoration: "none", fontSize: 14 }}>在线核验</Link>
           <Link href="/login" style={{ color: "#fff", textDecoration: "none", fontSize: 14 }}>认证工作台</Link>
-          <a href="http://146.56.232.148:3004" target="_blank" rel="noopener noreferrer" style={{ color: "#10F5A1", textDecoration: "none", fontSize: 14 }}>
+          <a href={process.env.NEXT_PUBLIC_SIGIL_PORTAL_URL ?? "http://146.56.232.148:3004"} target="_blank" rel="noopener noreferrer" style={{ color: "#10F5A1", textDecoration: "none", fontSize: 14 }}>
             返回 SIGIL 门户 ↗
           </a>
         </div>
