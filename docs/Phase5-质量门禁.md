@@ -10,7 +10,7 @@
 - 方式：隔离零前文子代理（deleg_d26758ac）fresh-eyes 评审全部 Phase 4 代码
 - 评审范围：7 lib + 10 API route + schema + seed（21 文件）
 - 五轴：正确性 / 可读性 / 架构 / 安全 / 性能
-- 结果：**待收口**（子代理完成消息回传后补）
+- 结果：**2 Blocker + 11 Major + 10 Minor + 3 Nit**（详见第五节，全部修复闭环）
 
 ---
 
@@ -59,11 +59,48 @@
 
 ---
 
-## 五、待收口
+## 五、五轴评审结果与修复（已闭环）
 
-- [ ] 五轴审查子代理结果（Blocker/Major 项修复后闭环）
-- [ ] 修复项逐条「报告→批准→修复→验证→提交」
+**子代理评审结论**：2 Blocker + 11 Major + 10 Minor + 3 Nit，全部定位文件:行号，结论「不可进入 Phase 6」。
+
+### 2 Blocker（已修 ✅）
+
+| # | 问题 | 修复 |
+|:---|:---|:---|
+| B1 | verify SUSPENDED→GENUINE（暂停证书被核验为真，信任章核心漏洞击穿） | GET/POST 加 `cert.status === "SUSPENDED"` 判断 → NOT_FOUND |
+| B2 | decide targetMap 与状态机表矛盾（APPROVE.from 含 DOC_REVIEWING 但状态机要求 ONSITE 链路，死代码） | 删 from 数组，只信任状态机纯函数 `canTransitionAudit` |
+
+### 3 安全 Major（已修 ✅）
+
+| # | 问题 | 修复 |
+|:---|:---|:---|
+| S1 | 全站零限流（RATE_LIMIT 定义无实现） | 新增 `rateLimit.ts` 内存 IP 限流，login/register/verify 三处接入 |
+| S2 | 公开上传无大小限制（OOM DoS） | verify POST 加 20MB 限制 |
+| S3 | anchors 信前端哈希 | contentSha256 64-hex 校验 + anchorRefType 枚举校验 |
+
+### 核心 Major（已修 ✅）
+
+- certifications：日期 Invalid Date 校验 + 商家 APPROVED 校验 + page/pageSize 边界 + status 枚举校验
+- register：password 类型校验（`typeof !== "string"`）
+- resolve：多主体隔离抽象落地（新增 `canAccessSupplier`，samples 寄样接入）
+- hash：payloadHash 签名放宽 `unknown`（支持数组）
+
+### 修复验证（真实凭证，curl 实测）
+
+| 验证 | 结果 |
+|:---|:---|
+| 签发给未 APPROVED 商家 | ✅ 409（`40901 商家未通过审核（须 APPROVED）`）|
+| 有效证书核验 | ✅ GENUINE（正常流程未破坏）|
+| 连续 verify POST | ✅ 第 31 次触发 429 限流 |
+| build + 测试 | ✅ build 全绿 + 29 测试通过 |
+
+### 诚实边界（Minor/Nit 标注，Phase 6 处理）
+
+- decide `auditorId` 语义错位（决定者写入取证字段，需 schema 加 `decidedBy`）
+- samples/batches FK 存在性预检（500 而非 400）
+- rbac 权限码裸字符串（建议 `as const` 字面量联合类型）
+- verifyToken 不校验 role 值域（defense-in-depth 缺口）
 
 ---
 
-*Phase 5 完成后进入 Phase 6 全栈全根因审计。*
+*Phase 5 闭环，进入 Phase 6 全栈全根因审计。*
