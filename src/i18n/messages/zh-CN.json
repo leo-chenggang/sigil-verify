@@ -65,5 +65,24 @@
     "success": "入驻成功，商家 ID：{id}。请等待 MIG 审核。",
     "failed": "入驻失败",
     "requestFailed": "请求失败，请稍后重试"
+  },
+  "supplierDetail": {
+    "badge": "商家审核详情",
+    "title": "商家审核详情",
+    "supplierId": "供应商 ID",
+    "findings": "审核取证 Findings",
+    "findingsEmpty": "暂无取证记录",
+    "quals": "资质材料",
+    "qualsEmpty": "暂无资质上传",
+    "colType": "类型",
+    "colSeverity": "严重度",
+    "colContent": "内容",
+    "colTime": "时间",
+    "colQualType": "资质类型",
+    "colHash": "文件哈希",
+    "colUploadTime": "上传时间",
+    "back": "返回工作台",
+    "needLogin": "请先登录",
+    "requestFailed": "请求失败"
   }
 }

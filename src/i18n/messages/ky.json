@@ -65,5 +65,24 @@
     "success": "Катталды, ID: {id}. MIG текшерүүсүн күтүү.",
     "failed": "Каттоо ишке ашпады",
     "requestFailed": "Сурам катасы, кайталаңыз"
+  },
+  "supplierDetail": {
+    "badge": "Жеткирүүчү аудити",
+    "title": "Жеткирүүчү аудит деталдары",
+    "supplierId": "Жеткирүүчү ID",
+    "findings": "Аудит табылгалары",
+    "findingsEmpty": "Табылга жок",
+    "quals": "Квалификациялар",
+    "qualsEmpty": "Жүктөлгөн жок",
+    "colType": "Түрү",
+    "colSeverity": "Оордугу",
+    "colContent": "Мазмуну",
+    "colTime": "Убакыт",
+    "colQualType": "Квал. түрү",
+    "colHash": "Файл хэши",
+    "colUploadTime": "Жүктөлдү",
+    "back": "Артка",
+    "needLogin": "Алгач кириңиз",
+    "requestFailed": "Сурам катасы"
   }
 }

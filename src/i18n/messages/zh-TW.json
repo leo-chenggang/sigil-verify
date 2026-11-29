@@ -65,5 +65,24 @@
     "success": "入駐成功，商家 ID：{id}。請等待 MIG 審核。",
     "failed": "入駐失敗",
     "requestFailed": "請求失敗，請稍後重試"
+  },
+  "supplierDetail": {
+    "badge": "商家審核詳情",
+    "title": "商家審核詳情",
+    "supplierId": "供應商 ID",
+    "findings": "審核取證 Findings",
+    "findingsEmpty": "暫無取證記錄",
+    "quals": "資質材料",
+    "qualsEmpty": "暫無資質上傳",
+    "colType": "類型",
+    "colSeverity": "嚴重度",
+    "colContent": "內容",
+    "colTime": "時間",
+    "colQualType": "資質類型",
+    "colHash": "文件哈希",
+    "colUploadTime": "上傳時間",
+    "back": "返回工作台",
+    "needLogin": "請先登入",
+    "requestFailed": "請求失敗"
   }
 }

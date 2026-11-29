@@ -3,6 +3,7 @@
 // i18n 五语言全量 t() 包裹（诚实边界 1 补齐）
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { fetchWithAuth } from "@/lib/apiClient";
 
 type CertItem = {
   id: string;
@@ -33,7 +34,7 @@ export default function VerifyPage() {
       setError(t("verify.needLogin"));
       return;
     }
-    fetch("/api/certifications", { headers: { Authorization: `Bearer ${token}` } })
+    fetchWithAuth("/api/certifications")
       .then((r) => r.json())
       .then((json) => {
         if (json.code === 0) setList(json.data.list);
@@ -41,7 +42,7 @@ export default function VerifyPage() {
       })
       .catch(() => setError(t("verify.requestFailed")));
     // 预警消费点（金鱼 drift 边界补齐）
-    fetch("/api/alerts", { headers: { Authorization: `Bearer ${token}` } })
+    fetchWithAuth("/api/alerts")
       .then((r) => r.json())
       .then((json) => {
         if (json.code === 0) setAlerts(json.data.list);

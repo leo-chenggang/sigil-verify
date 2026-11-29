@@ -44,3 +44,51 @@ body {
 .sigil-splash { animation: sigil-splash-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .sigil-splash-leaving { animation: sigil-splash-out 0.6s ease-in both; }
 .sigil-fade-up { animation: sigil-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* UI/UX 优化（逆向顶级竞品）：统一组件类 + hover/focus/transition + 统一 easing + 无障碍 */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius: 6px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.sigil-btn {
+  border: none;
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out), opacity 0.15s;
+}
+.sigil-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 201, 167, 0.35); }
+.sigil-btn:active { transform: translateY(0); box-shadow: none; }
+.sigil-btn:disabled { cursor: not-allowed; opacity: 0.6; transform: none; box-shadow: none; }
+
+.sigil-input {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 14px;
+  transition: border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+.sigil-input:focus { outline: none; border-color: #00C9A7; box-shadow: 0 0 0 3px rgba(16, 245, 161, 0.15); }
+
+.sigil-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.sigil-link { color: #ccc; text-decoration: none; transition: color 0.15s; }
+.sigil-link:hover { color: #10F5A1; }
+
+/* 无障碍：prefers-reduced-motion 关闭所有动画（逆向标准） */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

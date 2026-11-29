@@ -65,5 +65,24 @@
     "success": "Onboarded, supplier ID: {id}. Awaiting MIG review.",
     "failed": "Onboarding failed",
     "requestFailed": "Request failed, retry later"
+  },
+  "supplierDetail": {
+    "badge": "Supplier Audit",
+    "title": "Supplier Audit Detail",
+    "supplierId": "Supplier ID",
+    "findings": "Audit Findings",
+    "findingsEmpty": "No findings",
+    "quals": "Qualifications",
+    "qualsEmpty": "No qualifications uploaded",
+    "colType": "Type",
+    "colSeverity": "Severity",
+    "colContent": "Content",
+    "colTime": "Time",
+    "colQualType": "Qual Type",
+    "colHash": "File Hash",
+    "colUploadTime": "Uploaded",
+    "back": "Back to workbench",
+    "needLogin": "Please sign in first",
+    "requestFailed": "Request failed"
   }
 }

@@ -65,5 +65,24 @@
     "success": "Зарегистрировано, ID: {id}. Ожидание проверки MIG.",
     "failed": "Регистрация не удалась",
     "requestFailed": "Ошибка запроса, повторите"
+  },
+  "supplierDetail": {
+    "badge": "Аудит поставщика",
+    "title": "Детали аудита поставщика",
+    "supplierId": "ID поставщика",
+    "findings": "Находки аудита",
+    "findingsEmpty": "Нет находок",
+    "quals": "Квалификации",
+    "qualsEmpty": "Нет загруженных",
+    "colType": "Тип",
+    "colSeverity": "Серьёзность",
+    "colContent": "Содержание",
+    "colTime": "Время",
+    "colQualType": "Тип квал.",
+    "colHash": "Хэш файла",
+    "colUploadTime": "Загружено",
+    "back": "Назад",
+    "needLogin": "Сначала войдите",
+    "requestFailed": "Ошибка запроса"
   }
 }
