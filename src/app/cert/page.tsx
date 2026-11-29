@@ -3,6 +3,7 @@
 // 四态（Blocker-2 修正）：GENUINE / NOT_FOUND / MISMATCH / EXPIRED
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 
 type VerifyResult = {
   verified: boolean;
@@ -19,7 +20,8 @@ type VerifyResult = {
 
 export default function CertPage() {
   const t = useTranslations();
-  const [certNo, setCertNo] = useState("");
+  const searchParams = useSearchParams();
+  const [certNo, setCertNo] = useState(searchParams.get("certNo") ?? "");
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
