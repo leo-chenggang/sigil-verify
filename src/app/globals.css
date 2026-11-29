@@ -1,0 +1,29 @@
+// SIGIL Verify 全局样式（Amazon Business 配色 token，逆向真实色调）
+:root {
+  --nav: #131921;
+  --nav2: #232f3e;
+  --search-orange: #ff9900;
+  --cta-yellow: #ffd814;
+  --cta-orange: #ffa41c;
+  --link: #007185;
+  --ok: #067d62;
+  --warn: #b12704;
+  --neutral: #565959;
+  --bg: #eaeded;
+  --border: #d5d9d9;
+  --card: #fff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, "PingFang SC", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: #0f1111;
+  font-size: 14px;
+  line-height: 1.5;
+}

@@ -1,0 +1,379 @@
+// SIGIL Verify 独立认证产品 · 数据模型
+// 对齐 docs/Phase3-量子拆解重审.md + SIGIL原子级拆解-认证端Verify.md §四（11 张表 DDL）
+// 独立产品重审：CertSupplier/CertProduct 精简表 + 6 张 monolith 缺失表 + 5 状态机
+// 多主体隔离铁律：商家/买家多重主体注册，查询按「角色+主体」双重过滤（resolveCertSupplier）
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ 角色枚举 ============
+// 权责分离（对齐 SGS：审核员取证 ≠ 认证负责人决定）：
+// AUDITOR 取证、CERT_OFFICER 决定（审核通过/驳回 + 证书签发）、ADMIN 兜底
+enum CertRole {
+  SUPPLIER // 商家（认证申请方）
+  MIG_ADMIN // MIG 治理（兜底 + 全量可见）
+  MIG_AUDITOR // 审核员（取证：审核记录/现场核验）
+  MIG_PHOTOGRAPHER // 拍摄员（样品拍摄）
+  MIG_CERT_OFFICER // 认证负责人（决定 + 证书签发）
+}
+
+// ============ 状态机枚举（5 组） ============
+
+// 商家审核状态机（9 态）
+enum SupplierAuditStatus {
+  SUBMITTED
+  DOC_REVIEWING
+  DOC_REJECTED
+  ONSITE_PENDING
+  ONSITE_SCHEDULED
+  ONSITE_DONE
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+// 样品状态机（7 态）
+enum SampleStatus {
+  SENT
+  RECEIVED
+  SHOOTING
+  SHOOT_DONE
+  LISTED
+  REJECTED
+  RETURNED
+}
+
+// 证书状态机（4 态：可暂停/撤销/过期，非一次性盖章）
+enum CertStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+  EXPIRED
+}
+
+// 链上锚定状态机（降级路径：先落哈希 PENDING 后补 CONFIRMED）
+enum AnchorStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+}
+
+// 批次状态机（认证语义，物流状态留门户）
+enum BatchStatus {
+  CREATED
+  BOUND
+  VERIFIED
+  REVOKED
+}
+
+// ============ 辅助枚举 ============
+
+enum QualType {
+  BUSINESS_LICENSE // 营业执照
+  USCC // 统一社会信用代码（内地差异化字段）
+  FACTORY_PHOTO // 工厂照
+  TAX_REG // 税务登记
+  EXPORT_LICENSE // 出口许可证
+  OTHER
+}
+
+enum AssetType {
+  THREE_D_SCAN // 3D 扫描
+  PHOTO // 高清照片
+  VIDEO // 验真视频
+  MACRO_DETAIL // 纤毛微距特写（SIGIL 独有「纤毛必现」卖点）
+}
+
+enum CertBody {
+  SGS
+  TUV_SUD
+  BV
+  INTERTEK
+  MIG_INHOUSE // MIG 自建认证（第一阶段验真+存证）
+}
+
+enum CertType {
+  PRODUCT // 产品证书
+  FACTORY // 工厂证书
+  SYSTEM // 体系证书
+}
+
+enum AnchorRefType {
+  CERTIFICATION
+  INSPECTION_REPORT
+  MEDIA_ASSET
+  BATCH
+  PRODUCT_BATCH
+}
+
+enum AlertLevel {
+  D90
+  D60
+  D30
+  D7
+  EXPIRED
+}
+
+// ============ 核心实体 ============
+
+// 认证产品用户（独立 User 表，回链时 SSO 或 API 对账，不共享门户库）
+model CertUser {
+  id           String    @id @default(cuid())
+  role         CertRole
+  email        String?   @unique
+  phone        String?   @unique
+  passwordHash String
+  name         String
+  status       String    @default("ACTIVE") // ACTIVE/DISABLED
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  certSupplier CertSupplier?
+}
+
+// 认证侧精简商家表（Blocker-4 修正：认证侧唯一主体标识，门户 API 反查不双向同步）
+model CertSupplier {
+  id           String    @id @default(cuid())
+  userId       String?   @unique
+  user         CertUser? @relation(fields: [userId], references: [id])
+  companyName  String
+  uscc         String?   @unique // 统一社会信用代码（18 位，内地差异化字段）
+  licenseNo    String?   @unique // 营业执照号
+  contactName  String?
+  contactPhone String?
+  contactEmail String?
+  supplierRef  String? // 门户侧 supplier 标识（软关联，回链对账用）
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  qualifications  SupplierQualification[]
+  audits          SupplierAudit[]
+  samples         Sample[]
+  certifications  Certification[]
+  reports         InspectionReport[]
+  batches         Batch[]
+}
+
+// 认证侧精简商品表（只含认证必需字段）
+model CertProduct {
+  id         String   @id @default(cuid())
+  spu        String   @unique
+  name       String
+  category   String // 鞋/箱包/袜
+  productRef String? // 门户侧 product 标识（软关联）
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  samples         Sample[]
+  reports         InspectionReport[]
+  certifications  Certification[]
+  batchBindings   ProductBatchBinding[]
+  batches         Batch[]
+}
+
+// ============ 6 张 monolith 缺失表 + 5 张重审表 ============
+
+// 1. 商家资质材料（monolith 缺 → 补）
+model SupplierQualification {
+  id         String        @id @default(cuid())
+  supplierId String
+  supplier   CertSupplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  qualType   QualType
+  fileUrl    String
+  fileSha256 String        @db.Char(64) // 原始文件 SHA-256（防篡改）
+  fileSize   BigInt?
+  uploadedBy String // 上传人（商家或 MIG）
+  createdAt  DateTime      @default(now())
+
+  @@unique([supplierId, qualType]) // 同类资质唯一（最新覆盖）
+}
+
+// 2. 商家审核记录（状态机，monolith 缺 → 补）
+model SupplierAudit {
+  id           String              @id @default(cuid())
+  supplierId   String
+  supplier     CertSupplier        @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  status       SupplierAuditStatus @default(SUBMITTED)
+  auditorId    String? // 审核人（取证）
+  decisionNote String?
+  reviewedAt   DateTime?
+  validFrom    DateTime?
+  validTo      DateTime?
+  createdAt    DateTime            @default(now())
+
+  @@index([supplierId, status])
+}
+
+// 3. 样品（寄样单·状态机）
+model Sample {
+  id             String       @id @default(cuid())
+  sampleNo       String       @unique // 寄样单号（对标 SGS Reference Number）
+  supplierId     String
+  supplier       CertSupplier @relation(fields: [supplierId], references: [id])
+  productId      String?
+  product        CertProduct? @relation(fields: [productId], references: [id])
+  status         SampleStatus @default(SENT)
+  trackingNo     String? // 物流单号
+  receivedAt     DateTime?
+  shootStartedAt DateTime?
+  publishedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  shootTasks SampleShootTask[]
+
+  @@index([supplierId, status])
+}
+
+// 4. 拍摄任务
+model SampleShootTask {
+  id             String      @id @default(cuid())
+  sampleId       String
+  sample         Sample      @relation(fields: [sampleId], references: [id], onDelete: Cascade)
+  assetType      AssetType
+  status         String      @default("PENDING") // PENDING/SHOOTING/DONE/FAILED
+  photographerId String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime    @default(now())
+
+  mediaAssets MediaAsset[]
+
+  @@index([sampleId])
+}
+
+// 5. 拍摄产物文件（原始文件哈希核心，monolith 缺 → 补）
+model MediaAsset {
+  id            String          @id @default(cuid())
+  taskId        String
+  task          SampleShootTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  assetType     AssetType
+  fileUrl       String
+  contentSha256 String          @db.Char(64) // 原始文件 SHA-256（流式分块计算）
+  fileSize      BigInt?
+  exifDevice    String? // 拍摄设备 ID
+  exifTime      DateTime? // 拍摄时间（EXIF）
+  metaSha256    String?         @db.Char(64) // 元数据哈希（防篡改）
+  isOriginal    Boolean         @default(true) // 原始文件标记
+  createdAt     DateTime        @default(now())
+
+  @@unique([contentSha256]) // 防重复上传（同文件哈希去重）
+  @@index([taskId])
+}
+
+// 6. 检测报告（monolith 缺 → 补）
+model InspectionReport {
+  id          String        @id @default(cuid())
+  reportNo    String        @unique // 报告编号（对标 SGS Reference Number）
+  certBody    CertBody
+  supplierId  String
+  supplier    CertSupplier  @relation(fields: [supplierId], references: [id])
+  productId   String?
+  product     CertProduct?  @relation(fields: [productId], references: [id])
+  reportType  String // TYPE_TEST/FACTORY_AUDIT/INSPECTION/MATERIAL_TEST
+  standardRef String? // 适用标准（ISO 17025/REACH）
+  fileUrl     String?
+  fileSha256  String?       @db.Char(64)
+  reportDate  DateTime
+  status      String        @default("ACTIVE") // ACTIVE/EXPIRED/REVOKED
+  createdAt   DateTime      @default(now())
+}
+
+// 7. 认证证书（有效期 + 过期预警核心）
+model Certification {
+  id          String         @id @default(cuid())
+  certNo      String         @unique // 证书编号（唯一主键 = 核验主键）
+  certBody    CertBody
+  supplierId  String
+  supplier    CertSupplier   @relation(fields: [supplierId], references: [id])
+  productId   String?
+  product     CertProduct?   @relation(fields: [productId], references: [id])
+  certType    CertType
+  scope       String // 认证范围
+  validFrom   DateTime
+  validTo     DateTime
+  status      CertStatus     @default(ACTIVE)
+  isVoluntary Boolean        @default(false) // 自愿性证书（限 5 年展示）
+  anchorId    String?        @unique // 链上锚定记录（外键）
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  anchor BlockchainAnchor? @relation("CertAnchor", fields: [anchorId], references: [id])
+  alerts CertExpiryAlert[]
+
+  @@index([supplierId, status])
+  @@index([validTo]) // 过期预警扫描
+}
+
+// 8. 链上锚定记录（降级路径，monolith 缺 → 补）
+model BlockchainAnchor {
+  id            String         @id @default(cuid())
+  anchorRefType AnchorRefType
+  anchorRefId   String
+  contentSha256 String         @db.Char(64) // 锚定内容 SHA-256
+  payloadHash   String         @db.Char(64) // 规范化 payload 哈希（实际上链值）
+  chain         String         @default("PENDING") // PENDING/BSN/ANTCHAIN/ETH/PUBLIC
+  txid          String?
+  blockHeight   BigInt?
+  blockTime     DateTime?
+  anchorStatus  AnchorStatus   @default(PENDING)
+  createdAt     DateTime       @default(now())
+  confirmedAt   DateTime?
+
+  certification Certification? @relation("CertAnchor")
+
+  @@unique([anchorRefType, anchorRefId]) // 同一实体只锚定一次
+  @@index([txid])
+}
+
+// 9. 批次（认证语义状态机，Major-6 修正：物流状态留门户）
+model Batch {
+  id             String        @id @default(cuid())
+  batchNo        String        @unique
+  supplierId     String
+  supplier       CertSupplier  @relation(fields: [supplierId], references: [id])
+  productId      String
+  product        CertProduct   @relation(fields: [productId], references: [id])
+  status         BatchStatus   @default(CREATED)
+  qty            Int
+  productionDate DateTime?
+  createdAt      DateTime      @default(now())
+
+  bindings ProductBatchBinding[]
+
+  @@index([supplierId, status])
+}
+
+// 10. 商品-批次绑定
+model ProductBatchBinding {
+  id        String       @id @default(cuid())
+  productId String
+  product   CertProduct  @relation(fields: [productId], references: [id])
+  batchId   String
+  batch     Batch        @relation(fields: [batchId], references: [id])
+  boundBy   String // 绑定操作人
+  boundAt   DateTime     @default(now())
+
+  @@unique([productId, batchId])
+}
+
+// 11. 证书过期预警（monolith 缺 → 补）
+model CertExpiryAlert {
+  id              String        @id @default(cuid())
+  certificationId String
+  certification   Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  alertLevel      AlertLevel
+  dueDate         DateTime
+  notifiedTo      String[]      @default([]) // 通知对象（商家 + MIG 证书专员）
+  notifiedAt      DateTime?
+  status          String        @default("PENDING") // PENDING/SENT/ACKED/DISMISSED
+  createdAt       DateTime      @default(now())
+
+  @@unique([certificationId, alertLevel]) // 每证书每级别只提醒一次
+}

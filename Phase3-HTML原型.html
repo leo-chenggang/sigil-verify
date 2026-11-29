@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGIL Verify · 认证核验平台（原型）</title>
+<style>
+  :root{
+    /* Amazon Business 定稿配色（逆向真实色调，非 AI 蓝） */
+    --nav:#131921; --nav2:#232F3E; --search-orange:#FF9900;
+    --cta-yellow:#FFD814; --cta-orange:#FFA41C; --link:#007185;
+    --ok:#067D62; --warn:#B12704; --neutral:#565959; --bg:#EAEDED;
+    --border:#D5D9D9; --card:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:#0F1111;font-size:14px;line-height:1.5}
+  /* 顶部品牌栏 */
+  .topbar{background:var(--nav);color:#fff;padding:8px 16px;display:flex;align-items:center;gap:16px}
+  .logo{font-weight:700;font-size:18px;color:#fff;text-decoration:none;letter-spacing:.5px}
+  .logo span{color:var(--search-orange)}
+  .topbar .tag{font-size:11px;color:#ccc;border:1px solid #555;padding:2px 8px;border-radius:3px}
+  .lang{display:flex;gap:6px;margin-left:auto;align-items:center}
+  .lang button{background:transparent;border:1px solid #555;color:#ccc;padding:3px 8px;border-radius:3px;cursor:pointer;font-size:12px}
+  .lang button.active{background:var(--nav2);color:#fff;border-color:#fff}
+  /* 次导航（三端切换） */
+  .subnav{background:var(--nav2);padding:0 16px;display:flex;gap:0}
+  .subnav a{color:#fff;text-decoration:none;padding:10px 16px;font-size:13px;border-bottom:2px solid transparent}
+  .subnav a.active{border-bottom:2px solid var(--search-orange);font-weight:700}
+  /* 主体 */
+  .wrap{max-width:1100px;margin:20px auto;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:20px;margin-bottom:16px}
+  h1{font-size:20px;margin-bottom:4px}
+  h2{font-size:16px;margin-bottom:12px;color:#0F1111}
+  .sub{color:var(--neutral);font-size:13px;margin-bottom:16px}
+  /* 搜索区（对标核验门户） */
+  .searchbar{display:flex;gap:8px;margin-bottom:8px}
+  .searchbar select{border:1px solid var(--border);border-radius:4px;padding:8px;background:#F3F3F3;font-size:14px}
+  .searchbar input{flex:1;border:1px solid var(--border);border-radius:4px;padding:8px 12px;font-size:14px}
+  .searchbar button{background:var(--search-orange);border:none;border-radius:4px;padding:0 20px;color:#0F1111;font-weight:700;cursor:pointer;font-size:14px}
+  .searchbar button:hover{background:#E88B00}
+  .hint{font-size:12px;color:var(--neutral)}
+  /* 安全码 */
+  .captcha{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px;background:#F7FAFA;border:1px solid var(--border);border-radius:4px}
+  .captcha .code{font-family:monospace;font-size:18px;letter-spacing:4px;background:#fff;border:1px solid var(--border);padding:4px 10px;border-radius:3px;user-select:none}
+  .captcha input{width:120px;border:1px solid var(--border);border-radius:4px;padding:6px 8px}
+  /* 三态结果 */
+  .result{border:1px solid var(--border);border-radius:6px;padding:16px;margin-top:12px}
+  .result.genuine{border-left:4px solid var(--ok);background:#F0FAF5}
+  .result.notfound{border-left:4px solid var(--search-orange);background:#FFF8F0}
+  .result.expired{border-left:4px solid var(--warn);background:#FDF3F2}
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700}
+  .badge.ok{background:var(--ok);color:#fff}
+  .badge.warn{background:var(--warn);color:#fff}
+  .badge.orange{background:var(--search-orange);color:#0F1111}
+  /* 结构化字段表 */
+  table.fields{width:100%;border-collapse:collapse;margin-top:8px}
+  table.fields td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px}
+  table.fields td:first-child{color:var(--neutral);width:140px}
+  /* 上传核验 */
+  .dropzone{border:2px dashed #999;border-radius:6px;padding:30px;text-align:center;color:var(--neutral);cursor:pointer;margin-top:12px}
+  .dropzone:hover{border-color:var(--search-orange);color:#0F1111}
+  /* 列表 */
+  table.list{width:100%;border-collapse:collapse;font-size:13px}
+  table.list th{background:#F0F2F2;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);font-weight:700}
+  table.list td{padding:8px 10px;border-bottom:1px solid var(--border)}
+  .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+  .dot-ok{background:var(--ok)} .dot-pending{background:#F0C14B} .dot-bad{background:var(--warn)}
+  /* 按钮 */
+  .btn{border:none;border-radius:4px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;margin-right:6px}
+  .btn-primary{background:var(--cta-yellow);color:#0F1111}
+  .btn-orange{background:var(--cta-orange);color:#0F1111}
+  .btn-outline{background:#fff;border:1px solid var(--border);color:#0F1111}
+  .btn-link{background:none;border:none;color:var(--link);cursor:pointer;font-size:13px}
+  .btn-link:hover{text-decoration:underline;color:#C7511F}
+  /* 表单 */
+  .form-row{display:flex;gap:16px;margin-bottom:12px}
+  .form-group{flex:1}
+  .form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+  .form-group input,.form-group select,.form-group textarea{width:100%;border:1px solid var(--border);border-radius:4px;padding:8px;font-size:14px}
+  .required{color:var(--warn)}
+  /* 隐藏切换 */
+  .panel{display:none}
+  .panel.active{display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:768px){.grid2{grid-template-columns:1fr}.form-row{flex-direction:column}}
+  .notice{background:#FFF3CD;border:1px solid #FFE69C;border-radius:4px;padding:10px 14px;font-size:12px;color:#664D03;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="logo" href="#">SIGIL<span>Verify</span></a>
+  <span class="tag">Trust Sigil · 验真认证</span>
+  <div class="lang">
+    <button class="active">EN</button><button>简中</button><button>繁中</button><button>RU</button><button>KY</button>
+  </div>
+</div>
+
+<div class="subnav">
+  <a href="#" class="active" onclick="show('cert',this)">公开核验 Verify</a>
+  <a href="#" onclick="show('supplier',this)">商家认证 Supplier</a>
+  <a href="#" onclick="show('workbench',this)">认证工作台 Workbench</a>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ 公开核验端 ============ -->
+  <div class="panel active" id="cert">
+    <div class="card">
+      <h1>证书核验</h1>
+      <p class="sub">验证证书真伪。输入证书编号，或按持证人 / 品类 / 型号搜索。核验是免费的。</p>
+      <div class="searchbar">
+        <select><option>证书编号</option><option>持证人公司名</option><option>产品品类</option><option>产品型号</option></select>
+        <input placeholder="输入证书编号 / 公司名 / 品类…" id="certInput" value="SGL-2026-000138">
+        <button onclick="verifyCert()">核验</button>
+      </div>
+      <p class="hint">多维搜索：证书编号 · 持证人公司名 · 产品品类 · 产品型号 · 认证标志声明（对标国际认证机构核验门户）</p>
+      <div class="captcha">
+        <span class="code">A3K9</span>
+        <input placeholder="输入验证码">
+        <span class="hint">安全码防止自动枚举查询</span>
+      </div>
+    </div>
+
+    <!-- 三态结果：真件 -->
+    <div class="card result genuine" id="resultGenuine">
+      <h2><span class="badge ok">✓ 真件 GENUINE</span> 该证书由 SIGIL 签发且未被篡改</h2>
+      <table class="fields">
+        <tr><td>证书编号</td><td><b>SGL-2026-000138</b></td></tr>
+        <tr><td>持证人</td><td>惠东某某鞋业有限公司（脱敏演示）</td></tr>
+        <tr><td>认证范围</td><td>轻工鞋类 · 第三方拍摄验真 + 批次检测</td></tr>
+        <tr><td>品类</td><td>鞋 · 运动鞋</td></tr>
+        <tr><td>有效期</td><td>2026-01-15 至 2027-01-14</td></tr>
+        <tr><td>状态</td><td><span class="badge ok">有效 ACTIVE</span></td></tr>
+        <tr><td>链上存证</td><td><span class="btn-link">0x7f3a…c290（查看链上锚定）</span></td></tr>
+      </table>
+      <p class="hint" style="margin-top:10px">核验的是「签发方 + 完整性」两个维度：证书由 SIGIL 签发，且内容未被修改。</p>
+    </div>
+
+    <!-- 三态结果：未找到（默认隐藏，演示切换） -->
+    <div class="card result notfound" id="resultNotFound" style="display:none">
+      <h2><span class="badge orange">未找到 NOT FOUND</span> 该编号未在我们的在线库中</h2>
+      <p class="sub">可能原因：编号输入有误，或该证书已被撤销/下架。请核对编号后重试，或转人工核验。</p>
+      <button class="btn btn-outline">转人工核验</button>
+    </div>
+
+    <!-- 三态结果：过期（默认隐藏） -->
+    <div class="card result expired" id="resultExpired" style="display:none">
+      <h2><span class="badge warn">已过期 EXPIRED</span> 该证书已超过有效期</h2>
+      <table class="fields">
+        <tr><td>证书编号</td><td><b>SGL-2025-000042</b></td></tr>
+        <tr><td>有效期</td><td>2025-01-01 至 2025-12-31</td></tr>
+        <tr><td>状态</td><td><span class="badge warn">已过期 EXPIRED</span></td></tr>
+      </table>
+      <p class="hint" style="margin-top:10px">只展示有效证书；过期/撤销证书自动下架（负面信息机制）。</p>
+    </div>
+
+    <!-- 上传文件核验（双通道第二通道） -->
+    <div class="card">
+      <h2>上传文件核验（主动核验）</h2>
+      <p class="sub">上传证书 / 报告 PDF，平台重算哈希与链上锚定比对。仅凭编号不能核验报告内容，需提交完整文件（无缺页/涂改/压缩）。</p>
+      <div class="dropzone" onclick="alert('原型演示：拖拽文件或点击上传')">
+        拖拽文件到此处，或点击选择文件<br><small style="color:#999">支持 PDF / 图片，≤ 10MB</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 商家认证端 ============ -->
+  <div class="panel" id="supplier">
+    <div class="card">
+      <h1>商家入驻认证</h1>
+      <p class="sub">有约束认证入驻：提交资质 → 文档审核 → 现场核验 → 通过/驳回。</p>
+      <div class="notice">⚠️ 首次上传资质需同意《个人信息出境告知同意书》（PIPL 单独同意，阻断式）。</div>
+      <div class="form-row">
+        <div class="form-group"><label>公司名称 <span class="required">*</span></label><input placeholder="惠东某某鞋业有限公司"></div>
+        <div class="form-group"><label>统一社会信用代码 <span class="required">*</span></label><input placeholder="18 位社会信用代码"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>资质类型 <span class="required">*</span></label><select><option>营业执照 BUSINESS_LICENSE</option><option>统一社会信用代码 USCC</option><option>工厂照 FACTORY_PHOTO</option></select></div>
+        <div class="form-group"><label>上传资质文件 <span class="required">*</span></label><div class="dropzone" style="padding:14px" onclick="alert('原型演示')">拖拽文件 / 点击选择（≤10MB）</div></div>
+      </div>
+      <button class="btn btn-primary">提交入驻申请</button>
+    </div>
+
+    <div class="card">
+      <h2>寄样管理</h2>
+      <table class="list">
+        <tr><th>寄样单号</th><th>商品</th><th>物流单号</th><th>状态</th><th>操作</th></tr>
+        <tr><td>SMP-2026-0081</td><td>运动鞋 A-008</td><td>SF12345678</td><td><span class="status-dot dot-ok"></span>拍摄完成</td><td><span class="btn-link">查看产物</span></td></tr>
+        <tr><td>SMP-2026-0082</td><td>箱包 B-003</td><td>SF12345679</td><td><span class="status-dot dot-pending"></span>已寄出</td><td><span class="btn-link">查看进度</span></td></tr>
+      </table>
+      <button class="btn btn-orange" style="margin-top:12px">新建寄样单</button>
+    </div>
+
+    <div class="card">
+      <h2>我的证书</h2>
+      <table class="list">
+        <tr><th>证书编号</th><th>认证范围</th><th>有效期</th><th>状态</th></tr>
+        <tr><td>SGL-2026-000138</td><td>轻工鞋类</td><td>2026-01-15 至 2027-01-14</td><td><span class="badge ok">有效</span></td></tr>
+        <tr><td>SGL-2025-000042</td><td>轻工鞋类</td><td>2025-01-01 至 2025-12-31</td><td><span class="badge warn">已过期</span> <span class="btn-link">续期</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ MIG 认证工作台 ============ -->
+  <div class="panel" id="workbench">
+    <div class="card">
+      <h1>认证工作台</h1>
+      <p class="sub">MIG-SIGIL 认证团队 · 权责分离（审核员取证 ≠ 认证负责人决定）</p>
+      <div class="grid2">
+        <div class="card" style="margin:0">
+          <h2>商家审核</h2>
+          <table class="list">
+            <tr><th>商家</th><th>状态</th><th>操作</th></tr>
+            <tr><td>惠东某某鞋业</td><td><span class="status-dot dot-pending"></span>文档审核中</td><td><span class="btn-link">审核</span></td></tr>
+            <tr><td>某某箱包厂</td><td><span class="status-dot dot-pending"></span>待现场</td><td><span class="btn-link">排期</span></td></tr>
+          </table>
+        </div>
+        <div class="card" style="margin:0">
+          <h2>样品拍摄工单</h2>
+          <table class="list">
+            <tr><th>寄样单</th><th>产物类型</th><th>SLA</th></tr>
+            <tr><td>SMP-2026-0081</td><td>3D+PHOTO+MACRO</td><td><span class="badge ok">48h 内</span></td></tr>
+            <tr><td>SMP-2026-0083</td><td>PHOTO</td><td><span class="badge orange">超时</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>证书管理</h2>
+      <table class="list">
+        <tr><th>证书编号</th><th>持证人</th><th>状态</th><th>操作</th></tr>
+        <tr><td>SGL-2026-000138</td><td>惠东某某鞋业</td><td><span class="badge ok">有效</span></td><td><span class="btn-link">暂停</span> <span class="btn-link">撤销</span></td></tr>
+        <tr><td>SGL-2026-000139</td><td>某某箱包厂</td><td><span class="status-dot dot-pending"></span>待复核</td><td><span class="btn-link">签发</span></td></tr>
+      </table>
+      <button class="btn btn-primary" style="margin-top:12px">录入新证书（双人复核）</button>
+    </div>
+
+    <div class="card">
+      <h2>链上存证</h2>
+      <table class="list">
+        <tr><th>锚定对象</th><th>内容哈希</th><th>链</th><th>状态</th></tr>
+        <tr><td>证书 SGL-2026-000138</td><td>sha256:7f3a…c290</td><td>待上链</td><td><span class="status-dot dot-pending"></span>PENDING</td></tr>
+        <tr><td>批次 B-2026-009</td><td>sha256:9b2e…d1a8</td><td>BSN 延安链</td><td><span class="status-dot dot-ok"></span>CONFIRMED</td></tr>
+      </table>
+      <p class="hint">降级路径：第一阶段先落哈希（PENDING），链服务接入后补 CONFIRMED。</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function show(id, el){
+    document.querySelectorAll('.subnav a').forEach(a=>a.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function verifyCert(){
+    var v = document.getElementById('certInput').value.trim();
+    // 原型演示：模拟三态
+    document.getElementById('resultGenuine').style.display='block';
+    document.getElementById('resultNotFound').style.display='none';
+    document.getElementById('resultExpired').style.display='none';
+    if(v.indexOf('000042')>=0){
+      document.getElementById('resultGenuine').style.display='none';
+      document.getElementById('resultExpired').style.display='block';
+    } else if(v.indexOf('999')>=0){
+      document.getElementById('resultGenuine').style.display='none';
+      document.getElementById('resultNotFound').style.display='block';
+    }
+  }
+</script>
+</body>
+</html>

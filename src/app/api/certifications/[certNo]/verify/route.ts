@@ -1,0 +1,96 @@
+// GET/POST /api/certifications/[certNo]/verify — 公开核验（买家免登录，四态）
+// 四态（Blocker-2 修正）：GENUINE / NOT_FOUND / MISMATCH / EXPIRED
+// 对齐 Phase 1 逆向：核验「签发方 + 完整性」两维度；编号单独不足以核验内容
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { sha256Hex } from "@/lib/hash";
+import { ok, fail, Err } from "@/lib/error";
+
+type Params = { params: Promise<{ certNo: string }> };
+
+// 公开核验（编号查询，匿名只读，返回证书状态/范围，不返回报告原文）
+export async function GET(_req: NextRequest, { params }: Params) {
+  const { certNo } = await params;
+
+  const cert = await prisma.certification.findUnique({
+    where: { certNo },
+    include: { supplier: true, anchor: true },
+  });
+
+  // 负面信息机制：撤销/不存在 → NOT_FOUND（等同下架，不暴露细节）
+  if (!cert || cert.status === "REVOKED") {
+    return NextResponse.json(ok({ verified: false, status: "NOT_FOUND" }));
+  }
+
+  // 过期判断（status=EXPIRED 或 validTo 已过）
+  if (cert.status === "EXPIRED" || new Date(cert.validTo) < new Date()) {
+    return NextResponse.json(
+      ok({ verified: false, status: "EXPIRED", certNo, validTo: cert.validTo })
+    );
+  }
+
+  // 有效 → GENUINE（签发方 + 未篡改，结构化字段展示）
+  return NextResponse.json(
+    ok({
+      verified: true,
+      status: "GENUINE",
+      certNo: cert.certNo,
+      certBody: cert.certBody,
+      supplier: cert.supplier.companyName,
+      scope: cert.scope,
+      certType: cert.certType,
+      validFrom: cert.validFrom,
+      validTo: cert.validTo,
+      anchor: cert.anchor
+        ? { txid: cert.anchor.txid, anchorStatus: cert.anchor.anchorStatus }
+        : null,
+    })
+  );
+}
+
+// 上传文件核验（主动核验通道：服务端重算 SHA-256 → 比对链上哈希）
+// MISMATCH = 哈希不符（疑似篡改），承载上传核验的核心价值
+export async function POST(req: NextRequest, { params }: Params) {
+  const { certNo } = await params;
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file") as File | null;
+
+  if (!file) {
+    return NextResponse.json(fail(Err.PARAM, "请上传证书/报告文件"), { status: 400 });
+  }
+
+  // 服务端流式重算 SHA-256（不信前端哈希，防伪造）
+  const buf = Buffer.from(await file.arrayBuffer());
+  const contentSha256 = sha256Hex(buf);
+
+  const cert = await prisma.certification.findUnique({
+    where: { certNo },
+    include: { anchor: true },
+  });
+
+  if (!cert || cert.status === "REVOKED") {
+    return NextResponse.json(ok({ verified: false, status: "NOT_FOUND" }));
+  }
+
+  // 未锚定 → NOT_FOUND（无哈希可比对）
+  if (!cert.anchor) {
+    return NextResponse.json(ok({ verified: false, status: "NOT_FOUND" }));
+  }
+
+  // 哈希比对 → MISMATCH（疑似篡改，转人工）
+  if (cert.anchor.contentSha256 !== contentSha256) {
+    return NextResponse.json(ok({ verified: false, status: "MISMATCH" }));
+  }
+
+  // 哈希一致 + 过期判断
+  if (cert.status === "EXPIRED" || new Date(cert.validTo) < new Date()) {
+    return NextResponse.json(
+      ok({ verified: false, status: "EXPIRED", certNo, validTo: cert.validTo })
+    );
+  }
+
+  // 哈希一致 + 签发有效 → GENUINE
+  return NextResponse.json(
+    ok({ verified: true, status: "GENUINE", certNo, matchedHash: contentSha256 })
+  );
+}
