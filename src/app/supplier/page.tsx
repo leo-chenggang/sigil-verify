@@ -42,22 +42,22 @@ export default function SupplierPage() {
 
   return (
     <div>
-      <header style={{ background: "#0A1624", color: "#fff", padding: "8px 16px", display: "flex", alignItems: "center", gap: 16 }}>
-        <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#10F5A1" }}>Verify</span></span>
-        <span style={{ fontSize: 11, color: "#ccc", border: "1px solid #555", padding: "2px 8px", borderRadius: 3 }}>{t("supplier.badge")}</span>
-        <nav style={{ marginLeft: "auto", display: "flex", gap: 12 }}>
+      <header className="sigil-header" style={{ padding: "8px 16px" }}>
+        <span className="sigil-brand-text">SIGIL<span style={{ color: "#10F5A1" }}>Verify</span></span>
+        <span className="sigil-badge">{t("supplier.badge")}</span>
+        <nav className="sigil-nav">
           <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.publicVerify")}</a>
           <a href="/supplier" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t("nav.supplier")}</a>
           <a href="/verify" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.workbench")}</a>
         </nav>
       </header>
 
-      <main style={{ maxWidth: 760, margin: "24px auto", padding: "0 16px" }}>
-        <h1 style={{ fontSize: 20, marginBottom: 4 }}>{t("supplier.title")}</h1>
-        <p style={{ color: "#565959", fontSize: 13, marginBottom: 16 }}>{t("supplier.subtitle")}</p>
+      <main className="sigil-main" style={{ maxWidth: 760 }}>
+        <h1 className="sigil-h1">{t("supplier.title")}</h1>
+        <p className="sigil-subtitle">{t("supplier.subtitle")}</p>
 
         <section style={{ background: "#fff", border: "1px solid #d5d9d9", borderRadius: 6, padding: 20 }}>
-          <h2 style={{ fontSize: 16, marginBottom: 12 }}>{t("supplier.applyTitle")}</h2>
+          <h2 className="sigil-h2">{t("supplier.applyTitle")}</h2>
           <div style={{ display: "grid", gap: 12 }}>
             <Field label={t("supplier.colCompany")} placeholder={t("supplier.phCompany")} value={form.companyName} onChange={(v) => setForm({ ...form, companyName: v })} required />
             <Field label={t("supplier.colEmail")} placeholder="company@example.com" value={form.email} onChange={(v) => setForm({ ...form, email: v })} required />

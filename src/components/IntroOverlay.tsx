@@ -13,25 +13,19 @@ export default function IntroOverlay() {
   const [reduced, setReduced] = useState(false);
   const pathname = usePathname();
 
-  // 首次挂载（首页刷新）：显示 intro
+  // prefers-reduced-motion：跳过动画（accessibility，逆向标准）
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setReduced(true);
-      return;
     }
-    setShow(true);
-    const t = setTimeout(() => setShow(false), 2600);
-    return () => clearTimeout(t);
   }, []);
 
-  // 工作流触发：登录成功（localStorage flag）跳工作台时显示 intro
+  // 只在首页（/cert）显示，每次进入首页都触发；工作流中（/verify 等）不显示
   useEffect(() => {
     if (reduced) return;
-    const trigger = localStorage.getItem("sigil-intro-trigger");
-    if (trigger) {
-      localStorage.removeItem("sigil-intro-trigger");
+    if (pathname === "/cert") {
       setShow(true);
-      const t = setTimeout(() => setShow(false), 2600);
+      const t = setTimeout(() => setShow(false), 2600); // 2.6s：0.8s 进入 + 1.3s hold + 0.5s 余量
       return () => clearTimeout(t);
     }
   }, [pathname, reduced]);
