@@ -62,8 +62,8 @@ export default function CertPage() {
 
   return (
     <div>
-      <header style={{ background: "#131921", color: "#fff", padding: "8px 16px", display: "flex", alignItems: "center", gap: 16 }}>
-        <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#ff9900" }}>Verify</span></span>
+      <header style={{ background: "#0A1624", color: "#fff", padding: "8px 16px", display: "flex", alignItems: "center", gap: 16 }}>
+        <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#10F5A1" }}>Verify</span></span>
         <span style={{ fontSize: 11, color: "#ccc", border: "1px solid #555", padding: "2px 8px", borderRadius: 3 }}>Trust Sigil · 验真认证</span>
         <nav style={{ marginLeft: "auto", display: "flex", gap: 12 }}>
           <a href="/cert" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t("nav.publicVerify")}</a>
@@ -87,7 +87,7 @@ export default function CertPage() {
             <button
               onClick={verify}
               disabled={loading}
-              style={{ background: "#ff9900", border: "none", borderRadius: 4, padding: "0 20px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}
+              style={{ background: "#10F5A1", border: "none", borderRadius: 4, padding: "0 20px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}
             >
               {loading ? "…" : t("cert.verifyButton")}
             </button>
@@ -125,9 +125,9 @@ function ResultCard({ result }: { result: VerifyResult }) {
   const t = useTranslations();
   if (result.status === "GENUINE") {
     return (
-      <section style={{ background: "#f0faf5", border: "1px solid #d5d9d9", borderLeft: "4px solid #067d62", borderRadius: 6, padding: 16, marginBottom: 16 }}>
+      <section style={{ background: "#f0faf5", border: "1px solid #d5d9d9", borderLeft: "4px solid #10F5A1", borderRadius: 6, padding: 16, marginBottom: 16 }}>
         <h2 style={{ fontSize: 16, marginBottom: 8 }}>
-          <span style={{ background: "#067d62", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12 }}>✓ {t("cert.genuine")} GENUINE</span>
+          <span style={{ background: "#10F5A1", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12 }}>✓ {t("cert.genuine")} GENUINE</span>
           {" "}该证书由 SIGIL 签发且未被篡改
         </h2>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -145,9 +145,9 @@ function ResultCard({ result }: { result: VerifyResult }) {
 
   if (result.status === "NOT_FOUND") {
     return (
-      <section style={{ background: "#fff8f0", border: "1px solid #d5d9d9", borderLeft: "4px solid #ff9900", borderRadius: 6, padding: 16, marginBottom: 16 }}>
+      <section style={{ background: "#fff8f0", border: "1px solid #d5d9d9", borderLeft: "4px solid #10F5A1", borderRadius: 6, padding: 16, marginBottom: 16 }}>
         <h2 style={{ fontSize: 16, marginBottom: 8 }}>
-          <span style={{ background: "#ff9900", color: "#0f1111", padding: "3px 10px", borderRadius: 12, fontSize: 12 }}>{t("cert.notFound")} NOT FOUND</span>
+          <span style={{ background: "#10F5A1", color: "#0f1111", padding: "3px 10px", borderRadius: 12, fontSize: 12 }}>{t("cert.notFound")} NOT FOUND</span>
         </h2>
         <p style={{ color: "#565959", fontSize: 13 }}>该编号未在我们的在线库中，可能编号有误或证书已被撤销/下架。请核对编号后重试。</p>
       </section>

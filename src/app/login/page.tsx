@@ -39,7 +39,7 @@ export default function LoginPage() {
   return (
     <div style={{ maxWidth: 380, margin: "80px auto", padding: "0 16px" }}>
       <div style={{ background: "#fff", border: "1px solid #d5d9d9", borderRadius: 6, padding: 24 }}>
-        <h1 style={{ fontSize: 20, marginBottom: 4 }}>SIGIL<span style={{ color: "#ff9900" }}>Verify</span> 登录</h1>
+        <h1 style={{ fontSize: 20, marginBottom: 4 }}>SIGIL<span style={{ color: "#10F5A1" }}>Verify</span> 登录</h1>
         <p style={{ color: "#565959", fontSize: 13, marginBottom: 16 }}>认证工作台 / 商家认证入口</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <input
@@ -60,7 +60,7 @@ export default function LoginPage() {
           <button
             onClick={login}
             disabled={loading}
-            style={{ background: "#ffd814", border: "none", borderRadius: 4, padding: "10px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}
+            style={{ background: "#00C9A7", border: "none", borderRadius: 4, padding: "10px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}
           >
             {loading ? "登录中…" : "登录"}
           </button>

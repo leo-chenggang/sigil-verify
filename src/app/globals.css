@@ -1,17 +1,17 @@
-// SIGIL Verify 全局样式（Amazon Business 配色 token，逆向真实色调）
+// SIGIL Verify 全局样式（SIGIL Cyber Emerald 配色 token，对齐新 logo）
 :root {
-  --nav: #131921;
-  --nav2: #232f3e;
-  --search-orange: #ff9900;
-  --cta-yellow: #ffd814;
-  --cta-orange: #ffa41c;
-  --link: #007185;
-  --ok: #067d62;
-  --warn: #b12704;
-  --neutral: #565959;
-  --bg: #eaeded;
-  --border: #d5d9d9;
-  --card: #fff;
+  --nav: #0A1624;          /* 深蓝夜幕（主导航，替代 Amazon #131921）*/
+  --nav2: #142636;         /* 次级深蓝 */
+  --search-orange: #10F5A1; /* 电光青绿（主色，替代 Amazon 橙）*/
+  --cta-yellow: #00C9A7;   /* 青绿（替代加购黄）*/
+  --cta-orange: #008E89;   /* 深青绿（替代立即购买橙）*/
+  --link: #008E89;         /* 深青绿链接 */
+  --ok: #10F5A1;           /* 校验青绿（可信标识）*/
+  --warn: #B12704;         /* 告警红（保留）*/
+  --neutral: #565959;      /* 中性灰 */
+  --bg: #EAEDED;           /* 页面背景 */
+  --border: #D5D9D9;       /* 边框 */
+  --card: #FFFFFF;         /* 卡片白 */
 }
 
 * {

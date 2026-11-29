@@ -42,8 +42,8 @@ export default function SupplierPage() {
 
   return (
     <div>
-      <header style={{ background: "#131921", color: "#fff", padding: "8px 16px", display: "flex", alignItems: "center", gap: 16 }}>
-        <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#ff9900" }}>Verify</span></span>
+      <header style={{ background: "#0A1624", color: "#fff", padding: "8px 16px", display: "flex", alignItems: "center", gap: 16 }}>
+        <span style={{ fontWeight: 700, fontSize: 18 }}>SIGIL<span style={{ color: "#10F5A1" }}>Verify</span></span>
         <span style={{ fontSize: 11, color: "#ccc", border: "1px solid #555", padding: "2px 8px", borderRadius: 3 }}>商家认证</span>
         <nav style={{ marginLeft: "auto", display: "flex", gap: 12 }}>
           <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.publicVerify")}</a>
@@ -68,11 +68,11 @@ export default function SupplierPage() {
             <p style={{ fontSize: 12, color: "#664d03", background: "#fff3cd", padding: "8px 12px", borderRadius: 4 }}>
               ⚠️ 首次上传资质需同意《个人信息出境告知同意书》（PIPL 单独同意，阻断式）
             </p>
-            {msg && <p style={{ fontSize: 13, color: msg.startsWith("入驻成功") ? "#067d62" : "#b12704" }}>{msg}</p>}
+            {msg && <p style={{ fontSize: 13, color: msg.startsWith("入驻成功") ? "#10F5A1" : "#b12704" }}>{msg}</p>}
             <button
               onClick={submit}
               disabled={loading}
-              style={{ background: "#ffd814", border: "none", borderRadius: 4, padding: "10px", fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}
+              style={{ background: "#00C9A7", border: "none", borderRadius: 4, padding: "10px", fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}
             >
               {loading ? "提交中..." : "提交入驻申请"}
             </button>
