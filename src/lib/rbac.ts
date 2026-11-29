@@ -5,6 +5,7 @@ import type { CertRole } from "@prisma/client";
 export const PERMISSIONS: Record<string, CertRole[]> = {
   "verify:supplier:view": ["MIG_ADMIN", "MIG_AUDITOR", "MIG_CERT_OFFICER"],
   "verify:supplier:audit": ["MIG_CERT_OFFICER", "MIG_ADMIN"], // 决定权归 CERT_OFFICER（权责分离）
+  "verify:supplier:record": ["MIG_AUDITOR"], // 取证（AUDITOR 提交 findings，权责分离「取证」半边）
   "verify:supplier:revoke": ["MIG_ADMIN"],
   "verify:sample:view": ["MIG_ADMIN", "MIG_PHOTOGRAPHER", "MIG_CERT_OFFICER"],
   "verify:sample:receive": ["MIG_PHOTOGRAPHER"],

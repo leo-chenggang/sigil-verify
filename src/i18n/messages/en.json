@@ -1,0 +1,19 @@
+{
+  "brand": "SIGIL Verify",
+  "nav": {
+    "publicVerify": "Public Verify",
+    "supplier": "Supplier Certification",
+    "workbench": "Cert Workbench"
+  },
+  "cert": {
+    "title": "Certificate Verification",
+    "subtitle": "Third-party photo verification + structured certificate + on-chain attestation",
+    "inputPlaceholder": "Enter certificate number",
+    "verifyButton": "Verify",
+    "uploadButton": "Verify by Upload",
+    "genuine": "Genuine",
+    "notFound": "Not Found",
+    "mismatch": "Mismatch",
+    "expired": "Expired"
+  }
+}

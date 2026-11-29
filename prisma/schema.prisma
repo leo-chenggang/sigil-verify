@@ -207,6 +207,8 @@ model SupplierAudit {
   validTo      DateTime?
   createdAt    DateTime            @default(now())
 
+  findings AuditFinding[]
+
   @@index([supplierId, status])
 }
 
@@ -376,4 +378,35 @@ model CertExpiryAlert {
   createdAt       DateTime      @default(now())
 
   @@unique([certificationId, alertLevel]) // 每证书每级别只提醒一次
+}
+
+// 12. 审核取证记录（AUDITOR 提交 findings，权责分离「取证」半边，金鱼 drift 1.5 修复）
+model AuditFinding {
+  id          String        @id @default(cuid())
+  auditId     String
+  audit       SupplierAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  auditorId   String // 取证审核员
+  findingType String // DOC / ONSITE / SAMPLE / OTHER
+  content     String
+  severity    String        @default("INFO") // INFO / WARN / CRITICAL
+  createdAt   DateTime      @default(now())
+
+  @@index([auditId])
+}
+
+// 13. 操作日志（180 天审计，变更前后快照，追加式，金鱼 drift 1.9 修复）
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String // 操作人
+  actorRole  String // 操作角色
+  action     String // 动作（如 cert.revoke）
+  targetType String // 目标类型（CERTIFICATION/SUPPLIER/...）
+  targetId   String // 目标 id
+  beforeJson String? // 变更前快照
+  afterJson  String? // 变更后快照
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
 }

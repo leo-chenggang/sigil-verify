@@ -9,7 +9,7 @@ import { ok, fail, Err } from "@/lib/error";
 export async function GET(req: NextRequest) {
   const token = extractToken(req.headers.get("authorization"));
   const user = token ? await verifyToken(token) : null;
-  if (!user || !hasPermission(user.role, "verify:cert:view")) {
+  if (!user || (!hasPermission(user.role, "verify:cert:view") && user.role !== "SUPPLIER")) {
     return NextResponse.json(fail(Err.FORBIDDEN, "无权限"), { status: 403 });
   }
 
@@ -22,13 +22,21 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
   const pageSize = Math.min(Math.max(1, Number(sp.get("pageSize") ?? 20) || 20), 100);
 
+  // 多主体隔离读路径（金鱼 drift 4.2 修复）：SUPPLIER 只读自己的证书
+  if (user.role === "SUPPLIER" && !user.supplierId) {
+    return NextResponse.json(fail(Err.FORBIDDEN, "商家主体标识缺失"), { status: 403 });
+  }
+
   const where = {
     ...(status ? { status: status as never } : {}),
+    ...(user.role === "SUPPLIER" ? { supplierId: user.supplierId } : {}),
     ...(keyword
       ? {
           OR: [
             { certNo: { contains: keyword } },
             { supplier: { companyName: { contains: keyword } } },
+            { product: { category: { contains: keyword } } }, // 品类维度（金鱼 drift 2.3 修复）
+            { product: { name: { contains: keyword } } }, // 型号/名称维度
           ],
         }
       : {}),

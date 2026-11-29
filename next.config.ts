@@ -1,10 +1,13 @@
+import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
 
-// 注：i18n 五语种（en/zh-CN/zh-TW/ru/ky）留 Phase 4 后续接 next-intl，先跑通核心闭环
+// i18n 五语种已接 next-intl（金鱼 drift 3.1 修复）
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 const nextConfig: NextConfig = {
   reactStrictMode: false, // 对齐 sigil-portal（避免 StrictMode 双挂载问题）
   images: {
-    // 证照图/拍摄产物 URL 来源：同源 /api/media/[id]（bytea 鉴权图）+ 外部图床
+    // 证照图/拍摄产物 URL 来源：同源 /uploads/（本地文件）+ 外部图床
     remotePatterns: [
       { protocol: "https", hostname: "**" },
       { protocol: "http", hostname: "**" },
@@ -20,4 +23,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

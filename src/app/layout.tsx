@@ -1,5 +1,8 @@
 // SIGIL Verify 根布局（Amazon Business 配色，逆向真实色调非 AI 蓝）
+// i18n 五语种已接 next-intl（金鱼 drift 3.1 修复）
 import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,10 +10,14 @@ export const metadata: Metadata = {
   description: "第三方拍摄验真 + 结构化证书 + 链上存证 · 公开核验",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
   return (
-    <html lang="zh-CN">
-      <body>{children}</body>
+    <html lang={locale}>
+      <body>
+        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+      </body>
     </html>
   );
 }

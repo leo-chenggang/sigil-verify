@@ -1,0 +1,37 @@
+// POST /api/certifications/[id]/suspend — 证书暂停（CERT_OFFICER，状态机 ACTIVE→SUSPENDED）
+// 金鱼 drift 1.6 修复：权限码 verify:cert:suspend 存在但无路由
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { verifyToken, extractToken } from "@/lib/auth";
+import { hasPermission } from "@/lib/rbac";
+import { canTransitionCert } from "@/lib/stateMachine";
+import { ok, fail, Err } from "@/lib/error";
+
+type Params = { params: Promise<{ id: string }> };
+
+export async function POST(req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const token = extractToken(req.headers.get("authorization"));
+  const user = token ? await verifyToken(token) : null;
+  if (!user || !hasPermission(user.role, "verify:cert:suspend")) {
+    return NextResponse.json(fail(Err.FORBIDDEN, "无暂停权限"), { status: 403 });
+  }
+
+  const cert = await prisma.certification.findUnique({ where: { id } });
+  if (!cert) {
+    return NextResponse.json(fail(Err.NOT_FOUND, "证书不存在"), { status: 404 });
+  }
+  if (!canTransitionCert(cert.status, "SUSPENDED")) {
+    return NextResponse.json(fail(Err.STATE, `非法流转：${cert.status} → SUSPENDED`), { status: 409 });
+  }
+
+  const updated = await prisma.certification.updateMany({
+    where: { id, status: cert.status },
+    data: { status: "SUSPENDED" },
+  });
+  if (updated.count === 0) {
+    return NextResponse.json(fail(Err.STATE, "状态已被并发修改，请刷新重试"), { status: 409 });
+  }
+
+  return NextResponse.json(ok({ id, newStatus: "SUSPENDED" }));
+}

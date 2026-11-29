@@ -40,5 +40,5 @@ test("权限码矩阵完整性：所有权限码均有非空角色列表", () =>
   for (const [perm, roles] of Object.entries(PERMISSIONS)) {
     assert.ok(roles.length > 0, `权限码 ${perm} 角色列表为空`);
   }
-  assert.equal(Object.keys(PERMISSIONS).length, 16);
+  assert.equal(Object.keys(PERMISSIONS).length, 17);
 });

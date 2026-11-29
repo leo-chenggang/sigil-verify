@@ -6,6 +6,27 @@ import { verifyToken, extractToken } from "@/lib/auth";
 import { ok, fail, Err } from "@/lib/error";
 import { canAccessSupplier } from "@/lib/resolve";
 
+// GET 寄样列表（MIG 全量 / SUPPLIER 自己的，金鱼 drift 4.2 读路径修复）
+export async function GET(req: NextRequest) {
+  const token = extractToken(req.headers.get("authorization"));
+  const user = token ? await verifyToken(token) : null;
+  if (!user) {
+    return NextResponse.json(fail(Err.UNAUTHORIZED, "未认证"), { status: 401 });
+  }
+
+  // 多主体隔离读路径：SUPPLIER 只读自己的寄样，MIG 治理端全量
+  const where = user.role === "SUPPLIER" ? { supplierId: user.supplierId } : {};
+
+  const list = await prisma.sample.findMany({
+    where,
+    include: { supplier: { select: { companyName: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  return NextResponse.json(ok({ list }));
+}
+
 export async function POST(req: NextRequest) {
   const token = extractToken(req.headers.get("authorization"));
   const user = token ? await verifyToken(token) : null;

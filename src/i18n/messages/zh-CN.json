@@ -1,0 +1,19 @@
+{
+  "brand": "SIGIL Verify",
+  "nav": {
+    "publicVerify": "公开核验",
+    "supplier": "商家认证",
+    "workbench": "认证工作台"
+  },
+  "cert": {
+    "title": "证书核验",
+    "subtitle": "第三方拍摄验真 + 结构化证书 + 链上存证",
+    "inputPlaceholder": "输入证书编号",
+    "verifyButton": "核验",
+    "uploadButton": "上传核验",
+    "genuine": "真品",
+    "notFound": "未找到",
+    "mismatch": "不匹配",
+    "expired": "已过期"
+  }
+}
