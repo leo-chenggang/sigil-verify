@@ -8,7 +8,7 @@ export function sha256Hex(data: string | Buffer): string {
 
 // 规范化 payload 哈希（canonical JSON 键排序 → SHA-256，对齐拆解文档 §9.2）
 // 作用：锚定 payload 的确定性哈希，任何键序变化不改变哈希值
-export function payloadHash(obj: Record<string, unknown>): string {
+export function payloadHash(obj: unknown): string {
   return sha256Hex(JSON.stringify(sortKeys(obj)));
 }
 

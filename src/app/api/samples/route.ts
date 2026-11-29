@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyToken, extractToken } from "@/lib/auth";
 import { ok, fail, Err } from "@/lib/error";
+import { canAccessSupplier } from "@/lib/resolve";
 
 export async function POST(req: NextRequest) {
   const token = extractToken(req.headers.get("authorization"));
@@ -15,13 +16,14 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const { supplierId, productId, trackingNo } = body ?? {};
 
-  // 多主体隔离：SUPPLIER 只能为自己寄样
-  if (user.role === "SUPPLIER" && user.supplierId !== supplierId) {
-    return NextResponse.json(fail(Err.FORBIDDEN, "越权：只能为自己寄样"), { status: 403 });
-  }
-
+  // supplierId 必填
   if (!supplierId) {
     return NextResponse.json(fail(Err.PARAM, "supplierId 必填"), { status: 400 });
+  }
+
+  // 多主体隔离（落地 resolve 抽象 canAccessSupplier）：SUPPLIER 只能为自己寄样
+  if (!canAccessSupplier(user.role, user.supplierId, supplierId)) {
+    return NextResponse.json(fail(Err.FORBIDDEN, "越权：只能为自己寄样"), { status: 403 });
   }
 
   // 寄样单号生成（SGL-SMP-时间戳-随机，对标 SGS Reference Number 唯一主键）

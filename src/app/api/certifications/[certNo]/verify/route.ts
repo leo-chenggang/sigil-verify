@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sha256Hex } from "@/lib/hash";
 import { ok, fail, Err } from "@/lib/error";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 type Params = { params: Promise<{ certNo: string }> };
 
@@ -18,7 +19,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   });
 
   // 负面信息机制：撤销/不存在 → NOT_FOUND（等同下架，不暴露细节）
-  if (!cert || cert.status === "REVOKED") {
+  if (!cert || cert.status === "REVOKED" || cert.status === "SUSPENDED") {
     return NextResponse.json(ok({ verified: false, status: "NOT_FOUND" }));
   }
 
@@ -51,12 +52,21 @@ export async function GET(_req: NextRequest, { params }: Params) {
 // 上传文件核验（主动核验通道：服务端重算 SHA-256 → 比对链上哈希）
 // MISMATCH = 哈希不符（疑似篡改），承载上传核验的核心价值
 export async function POST(req: NextRequest, { params }: Params) {
+  // IP 限流（公开核验上传防刷——M1 修复）
+  if (!rateLimit(`verify:${clientIp(req)}`, 30, 60_000)) {
+    return NextResponse.json(fail(Err.RATE_LIMIT, "核验过于频繁，请稍后再试"), { status: 429 });
+  }
   const { certNo } = await params;
   const form = await req.formData().catch(() => null);
   const file = form?.get("file") as File | null;
 
   if (!file) {
     return NextResponse.json(fail(Err.PARAM, "请上传证书/报告文件"), { status: 400 });
+  }
+
+  // 大小限制（防公开上传 OOM DoS——M2 修复）
+  if (file.size > 20 * 1024 * 1024) {
+    return NextResponse.json(fail(Err.PARAM, "文件大小超过 20MB 限制"), { status: 400 });
   }
 
   // 服务端流式重算 SHA-256（不信前端哈希，防伪造）
@@ -68,7 +78,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     include: { anchor: true },
   });
 
-  if (!cert || cert.status === "REVOKED") {
+  if (!cert || cert.status === "REVOKED" || cert.status === "SUSPENDED") {
     return NextResponse.json(ok({ verified: false, status: "NOT_FOUND" }));
   }
 

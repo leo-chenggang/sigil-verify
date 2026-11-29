@@ -16,8 +16,11 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const keyword = sp.get("keyword") ?? undefined;
   const status = sp.get("status") ?? undefined;
-  const page = Number(sp.get("page") ?? 1);
-  const pageSize = Number(sp.get("pageSize") ?? 20);
+  if (status && !["ACTIVE", "SUSPENDED", "REVOKED", "EXPIRED"].includes(status)) {
+    return NextResponse.json(fail(Err.PARAM, "status 非法（ACTIVE/SUSPENDED/REVOKED/EXPIRED）"), { status: 400 });
+  }
+  const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
+  const pageSize = Math.min(Math.max(1, Number(sp.get("pageSize") ?? 20) || 20), 100);
 
   const where = {
     ...(status ? { status: status as never } : {}),
@@ -63,6 +66,9 @@ export async function POST(req: NextRequest) {
   }
   const vf = new Date(validFrom);
   const vt = new Date(validTo);
+  if (Number.isNaN(vf.getTime()) || Number.isNaN(vt.getTime())) {
+    return NextResponse.json(fail(Err.PARAM, "validFrom/validTo 日期格式非法"), { status: 400 });
+  }
   if (vt <= vf) {
     return NextResponse.json(fail(Err.PARAM, "validTo 必须大于 validFrom"), { status: 400 });
   }
@@ -71,6 +77,15 @@ export async function POST(req: NextRequest) {
   const dup = await prisma.certification.findUnique({ where: { certNo } });
   if (dup) {
     return NextResponse.json(fail(Err.PARAM, "证书编号已存在"), { status: 400 });
+  }
+
+  // 签发前校验商家已 APPROVED（权责分离防「谁决定」，这里防「决定对象不合规」——Major 修复）
+  const latestAudit = await prisma.supplierAudit.findFirst({
+    where: { supplierId },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!latestAudit || latestAudit.status !== "APPROVED") {
+    return NextResponse.json(fail(Err.STATE, "商家未通过审核（须 APPROVED），不可签发证书"), { status: 409 });
   }
 
   const cert = await prisma.certification.create({

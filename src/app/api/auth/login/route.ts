@@ -4,8 +4,13 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signToken } from "@/lib/auth";
 import { ok, fail, Err } from "@/lib/error";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
+  // IP 限流（防暴力破解——M1 修复）
+  if (!rateLimit(`login:${clientIp(req)}`, 10, 60_000)) {
+    return NextResponse.json(fail(Err.RATE_LIMIT, "登录尝试过多，请稍后再试"), { status: 429 });
+  }
   const body = await req.json().catch(() => null);
   const account = body?.account as string | undefined;
   const password = body?.password as string | undefined;

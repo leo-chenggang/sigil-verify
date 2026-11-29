@@ -11,3 +11,16 @@ export function resolveCertSupplierFilter(role: CertRole, supplierId: string | u
   // MIG 治理端全量（单一主体，不适用多主体隔离铁律）
   return undefined;
 }
+
+// 创建/操作校验：SUPPLIER 只能操作自己的主体，越权返回 false
+// 与 resolveCertSupplierFilter（查询 where）互补：一个管查、一个管写
+export function canAccessSupplier(
+  role: CertRole,
+  userSupplierId: string | undefined,
+  targetSupplierId: string
+): boolean {
+  if (role === "SUPPLIER") {
+    return userSupplierId === targetSupplierId;
+  }
+  return true; // MIG 治理端全量
+}

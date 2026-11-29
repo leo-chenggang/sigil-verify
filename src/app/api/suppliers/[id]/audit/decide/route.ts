@@ -31,31 +31,31 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json(fail(Err.NOT_FOUND, "商家审核记录不存在"), { status: 404 });
   }
 
-  // 决定动作 → 目标状态（按当前状态推导）
-  const targetMap: Record<string, { from: typeof audit.status[]; to: typeof audit.status }> = {
-    APPROVE: { from: ["DOC_REVIEWING", "ONSITE_DONE"], to: "APPROVED" },
-    REJECT: { from: ["DOC_REVIEWING", "ONSITE_DONE"], to: "REJECTED" },
-    REVOKE: { from: ["APPROVED"], to: "REVOKED" },
+  // 决定动作 → 目标状态（单一映射，不内联 from 数组，避免与状态机表漂移——B2 修复）
+  const targetMap: Record<string, typeof audit.status> = {
+    APPROVE: "APPROVED",
+    REJECT: "REJECTED",
+    REVOKE: "REVOKED",
   };
-  const rule = targetMap[action];
-  if (!rule) {
+  const target = targetMap[action];
+  if (!target) {
     return NextResponse.json(fail(Err.PARAM, "action 必须为 APPROVE/REJECT/REVOKE"), { status: 400 });
   }
 
-  // 状态机校验（非法流转 → 40901）
-  if (!rule.from.includes(audit.status) || !canTransitionAudit(audit.status, rule.to)) {
-    return NextResponse.json(fail(Err.STATE, `非法流转：${audit.status} → ${rule.to}`), { status: 409 });
+  // 状态机校验（只信任状态机纯函数，非法流转 → 40901）
+  if (!canTransitionAudit(audit.status, target)) {
+    return NextResponse.json(fail(Err.STATE, `非法流转：${audit.status} → ${target}`), { status: 409 });
   }
 
   // 幂等：updateMany WHERE status=当前态（防重复提交竞态）
   const updated = await prisma.supplierAudit.updateMany({
     where: { id: audit.id, status: audit.status },
     data: {
-      status: rule.to,
+      status: target,
       decisionNote: note ?? null,
       auditorId: user.id,
       reviewedAt: new Date(),
-      ...(rule.to === "APPROVED" ? { validFrom: new Date(), validTo: new Date(Date.now() + 365 * 86400000) } : {}),
+      ...(target === "APPROVED" ? { validFrom: new Date(), validTo: new Date(Date.now() + 365 * 86400000) } : {}),
     },
   });
 
@@ -63,5 +63,5 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json(fail(Err.STATE, "状态已被并发修改，请刷新重试"), { status: 409 });
   }
 
-  return NextResponse.json(ok({ auditId: audit.id, newStatus: rule.to }));
+  return NextResponse.json(ok({ auditId: audit.id, newStatus: target }));
 }
