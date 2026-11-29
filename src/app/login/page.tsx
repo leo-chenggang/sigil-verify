@@ -33,6 +33,7 @@ export default function LoginPage() {
       }
       localStorage.setItem("sigil-verify-token", json.data.token);
       if (json.data.refreshToken) localStorage.setItem("sigil-verify-refresh", json.data.refreshToken);
+      localStorage.setItem("sigil-intro-trigger", "1"); // 触发大屏 logo intro 动画（登录→工作台过渡）
       setLeaving(true); // 登录成功：splash 放大淡出过渡
       setTimeout(() => router.push("/verify"), 650);
     } catch {

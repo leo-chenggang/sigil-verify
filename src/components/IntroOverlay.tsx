@@ -4,24 +4,37 @@
 // 逆向标准：easing cubic-bezier(0.16,1,0.3,1)（无 overshoot 的 calm premium）+ sessionStorage play-once + prefers-reduced-motion
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 export default function IntroOverlay() {
   const [show, setShow] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const pathname = usePathname();
 
+  // 首次挂载（首页刷新）：显示 intro
   useEffect(() => {
-    // prefers-reduced-motion：跳过动画（accessibility，逆向标准）
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setReduced(true);
       return;
     }
-    // Always 模式（诚实边界 2）：每次访问都显示 intro（去掉 sessionStorage play-once）
     setShow(true);
-    const t = setTimeout(() => setShow(false), 2600); // 2.6s：0.8s 进入 + 1.3s hold + 0.5s 余量
+    const t = setTimeout(() => setShow(false), 2600);
     return () => clearTimeout(t);
   }, []);
+
+  // 工作流触发：登录成功（localStorage flag）跳工作台时显示 intro
+  useEffect(() => {
+    if (reduced) return;
+    const trigger = localStorage.getItem("sigil-intro-trigger");
+    if (trigger) {
+      localStorage.removeItem("sigil-intro-trigger");
+      setShow(true);
+      const t = setTimeout(() => setShow(false), 2600);
+      return () => clearTimeout(t);
+    }
+  }, [pathname, reduced]);
 
   return (
     <AnimatePresence>
