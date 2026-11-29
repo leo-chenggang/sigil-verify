@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 export default function LoginPage() {
   const t = useTranslations();
-  const [account, setAccount] = useState(() => sessionStorage.getItem("sigil-prefill-email") ?? "");
+  const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
