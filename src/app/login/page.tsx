@@ -1,9 +1,10 @@
 "use client";
 // 登录页（SIGIL Cyber Emerald splash 动画 + i18n 五语言 + 登录成功过渡）
-// 逆向 Stripe/Linear：logo fade-in + scale-up → 登录成功放大淡出 → 跳认证工作台
+// 逆向 Stripe/Linear：framer-motion logo fade-in + scale-up → 登录成功放大淡出 → 跳认证工作台
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function LoginPage() {
   const t = useTranslations();
@@ -31,6 +32,7 @@ export default function LoginPage() {
         return;
       }
       localStorage.setItem("sigil-verify-token", json.data.token);
+      if (json.data.refreshToken) localStorage.setItem("sigil-verify-refresh", json.data.refreshToken);
       setLeaving(true); // 登录成功：splash 放大淡出过渡
       setTimeout(() => router.push("/verify"), 650);
     } catch {
@@ -51,45 +53,56 @@ export default function LoginPage() {
         padding: "0 16px",
       }}
     >
-      {/* splash logo（盾牌 + 立体 S + 青绿对勾，登录成功时放大淡出） */}
-      <div
-        className={leaving ? "sigil-splash-leaving" : "sigil-splash"}
-        style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 30 }}
-      >
-        <svg width="72" height="72" viewBox="0 0 32 32" aria-label="SIGIL Verify">
-          <defs>
-            <linearGradient id="lg-shield" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#5B87A8" />
-              <stop offset="0.5" stopColor="#2D4D68" />
-              <stop offset="1" stopColor="#122230" />
-            </linearGradient>
-            <linearGradient id="lg-s" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#C5DEEE" />
-              <stop offset="0.5" stopColor="#729BBF" />
-              <stop offset="1" stopColor="#375D80" />
-            </linearGradient>
-            <linearGradient id="lg-check" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#A5FFD6" />
-              <stop offset="0.5" stopColor="#10F5A1" />
-              <stop offset="1" stopColor="#008E89" />
-            </linearGradient>
-          </defs>
-          <rect x="1" y="1" width="30" height="30" rx="6" fill="#0A1624" />
-          <path d="M16 4 L26 8 L25 17 C24 22 20 25 16 27 C12 25 8 22 7 17 L6 8 Z" fill="url(#lg-shield)" stroke="#729BBF" strokeWidth="0.8" />
-          <path d="M16 5.5 L24 9 L23.3 16 C22.6 20 19.3 22.6 16 24.3 C12.7 22.6 9.4 20 8.7 16 L8 9 Z" fill="#12202E" />
-          <path d="M19 11.5c-1.2-.8-2.7-1.1-3.9-.5-1.8.9-1.9 2.3-1.6 3.4.4 1.2 1.9 1.6 3.3 1.9 1.8.4 2.3 1 2.6 2.2.3 1.3-.9 2.4-2.7 2.7-1.8.3-3.1-.4-3.9-1.5" stroke="url(#lg-s)" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <path d="M11 19 L14.5 22.5 L22 13.5" stroke="url(#lg-check)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <div style={{ color: "#fff", fontSize: 22, fontWeight: 800, letterSpacing: 1, marginTop: 12 }}>
-          SIGIL<span style={{ color: "#10F5A1" }}>Verify</span>
-        </div>
-        <div style={{ color: "#729BBF", fontSize: 11, letterSpacing: 3, marginTop: 4, textTransform: "uppercase" }}>
-          Certification
-        </div>
-      </div>
+      <AnimatePresence>
+        {/* splash logo（盾牌 + 立体 S + 青绿对勾，登录成功时放大淡出） */}
+        <motion.div
+          key="splash"
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 1.2 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 30 }}
+        >
+          <svg width="72" height="72" viewBox="0 0 32 32" aria-label="SIGIL Verify">
+            <defs>
+              <linearGradient id="lg-shield" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#5B87A8" />
+                <stop offset="0.5" stopColor="#2D4D68" />
+                <stop offset="1" stopColor="#122230" />
+              </linearGradient>
+              <linearGradient id="lg-s" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#C5DEEE" />
+                <stop offset="0.5" stopColor="#729BBF" />
+                <stop offset="1" stopColor="#375D80" />
+              </linearGradient>
+              <linearGradient id="lg-check" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#A5FFD6" />
+                <stop offset="0.5" stopColor="#10F5A1" />
+                <stop offset="1" stopColor="#008E89" />
+              </linearGradient>
+            </defs>
+            <rect x="1" y="1" width="30" height="30" rx="6" fill="#0A1624" />
+            <path d="M16 4 L26 8 L25 17 C24 22 20 25 16 27 C12 25 8 22 7 17 L6 8 Z" fill="url(#lg-shield)" stroke="#729BBF" strokeWidth="0.8" />
+            <path d="M16 5.5 L24 9 L23.3 16 C22.6 20 19.3 22.6 16 24.3 C12.7 22.6 9.4 20 8.7 16 L8 9 Z" fill="#12202E" />
+            <path d="M19 11.5c-1.2-.8-2.7-1.1-3.9-.5-1.8.9-1.9 2.3-1.6 3.4.4 1.2 1.9 1.6 3.3 1.9 1.8.4 2.3 1 2.6 2.2.3 1.3-.9 2.4-2.7 2.7-1.8.3-3.1-.4-3.9-1.5" stroke="url(#lg-s)" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <path d="M11 19 L14.5 22.5 L22 13.5" stroke="url(#lg-check)" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <div style={{ color: "#fff", fontSize: 22, fontWeight: 800, letterSpacing: 1, marginTop: 12 }}>
+            SIGIL<span style={{ color: "#10F5A1" }}>Verify</span>
+          </div>
+          <div style={{ color: "#729BBF", fontSize: 11, letterSpacing: 3, marginTop: 4, textTransform: "uppercase" }}>
+            Certification
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
       {/* 登录卡片（fade-up） */}
-      <div className="sigil-fade-up" style={{ width: "100%", maxWidth: 380 }}>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        style={{ width: "100%", maxWidth: 380 }}
+      >
         <div style={{ background: "#fff", borderRadius: 8, padding: 24, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" }}>
           <h1 style={{ fontSize: 18, marginBottom: 2 }}>{t("login.title")}</h1>
           <p style={{ color: "#565959", fontSize: 13, marginBottom: 16 }}>{t("login.subtitle")}</p>
@@ -119,7 +132,7 @@ export default function LoginPage() {
             <p style={{ fontSize: 12, color: "#565959" }}>{t("login.testAccount")}</p>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

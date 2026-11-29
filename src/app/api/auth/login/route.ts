@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { signToken } from "@/lib/auth";
+import { signToken, signRefreshToken } from "@/lib/auth";
 import { ok, fail, Err } from "@/lib/error";
 import { rateLimit, clientIp } from "@/lib/rateLimit";
 
@@ -39,10 +39,17 @@ export async function POST(req: NextRequest) {
     role: user.role,
     supplierId: user.certSupplier?.id,
   });
+  const refreshToken = await signRefreshToken(user.id);
+
+  // 审计（诚实边界 3）：登录成功写审计日志
+  await prisma.auditLog.create({
+    data: { actorId: user.id, actorRole: user.role, action: "auth.login", targetType: "CertUser", targetId: user.id, ip: clientIp(req) },
+  });
 
   return NextResponse.json(
     ok({
       token,
+      refreshToken,
       user: { id: user.id, name: user.name, role: user.role, supplierId: user.certSupplier?.id },
     })
   );

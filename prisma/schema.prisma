@@ -412,3 +412,25 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
 }
+
+// 徽章回链 DLQ（诚实边界 2）：回调失败事件落库，供重试/审计
+model WebhookDelivery {
+  id          String    @id @default(cuid())
+  certNo      String // 证书编号（幂等键前半）
+  status      String // 目标状态 ACTIVE/SUSPENDED/REVOKED/EXPIRED
+  attempts    Int       @default(0) // 已重试次数
+  lastError   String? // 最后错误
+  delivered   Boolean   @default(false) // 是否已送达
+  deliveredAt DateTime? // 送达时间
+  createdAt   DateTime  @default(now())
+
+  @@index([delivered, createdAt])
+  @@index([certNo])
+}
+
+// SSO 令牌吊销（诚实边界 3）：logout 时吊销 jti，verifyToken 检查
+model TokenRevocation {
+  jti        String   @id // 令牌唯一 id（JWT jti claim）
+  revokedAt  DateTime @default(now())
+  reason     String? // 吊销原因（logout / revoke / rotate）
+}

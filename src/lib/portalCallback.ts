@@ -1,6 +1,8 @@
 // 徽章回链（Phase 9 方案③ 第二阶段落地）：证书状态变更时，回调 MIG SIGIL 门户回写 Product.certStatus
-// 逆向 Stripe/Svix webhook 可靠性：指数退避 + jitter + 幂等键 + 失败可见（DLQ 简化：落 stdout 告警）
+// 逆向 Stripe/Svix webhook 可靠性：指数退避 + jitter + 幂等键 + DLQ（WebhookDelivery 表落库供重试）
 // 幂等：门户 sync 接收端按 certNo 去重（重复 update 相同状态无副作用）
+import { prisma } from "@/lib/prisma";
+
 const PORTAL_CALLBACK_URL = process.env.SIGIL_PORTAL_CALLBACK_URL ?? "http://146.56.232.148:3004";
 const CALLBACK_SECRET = process.env.SIGIL_PORTAL_CALLBACK_SECRET;
 
@@ -10,7 +12,7 @@ export type CertStatusChange = {
   supplierRef?: string;
 };
 
-// 指数退避 + jitter（Stripe 模式）：1s → 2s → 4s，最多 3 次，全败后落告警（DLQ 简化）
+// 指数退避 + jitter（Stripe 模式）：1s → 2s → 4s，最多 3 次，全败后落 DLQ
 const RETRY_SCHEDULE_MS = [1000, 2000, 4000];
 
 function sleep(ms: number): Promise<void> {
@@ -52,7 +54,18 @@ export async function notifyPortalCertStatus(change: CertStatusChange): Promise<
         await sleep(Math.round(jitter));
       }
     }
-    // 全败：落告警（DLQ 简化——门户侧可定时拉取 verify 公开核验 API 兜底）
-    console.error(`[portalCallback] 徽章回链失败（已重试 ${RETRY_SCHEDULE_MS.length} 次）: ${change.certNo} → ${change.status}`);
+    // 全败：落 DLQ（WebhookDelivery 表，供重试 API 拉取 + 审计）
+    try {
+      await prisma.webhookDelivery.create({
+        data: {
+          certNo: change.certNo,
+          status: change.status,
+          attempts: RETRY_SCHEDULE_MS.length,
+          lastError: `回调失败（已重试 ${RETRY_SCHEDULE_MS.length} 次）`,
+        },
+      });
+    } catch (e) {
+      console.error("[portalCallback] DLQ 落库失败:", e);
+    }
   })();
 }
