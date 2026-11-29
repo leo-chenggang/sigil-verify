@@ -26,8 +26,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(fail(Err.PARAM, "contentSha256 必须为 64 位 hex（SHA-256）"), { status: 400 });
   }
 
-  // anchorRefType 合法枚举校验
-  const ANCHOR_TYPES = ["CERTIFICATION", "INSPECTION_REPORT", "MEDIA_ASSET", "BATCH"];
+  // anchorRefType 合法枚举校验（对齐 schema 5 值枚举，含 PRODUCT_BATCH）
+  const ANCHOR_TYPES = ["CERTIFICATION", "INSPECTION_REPORT", "MEDIA_ASSET", "BATCH", "PRODUCT_BATCH"];
   if (!ANCHOR_TYPES.includes(anchorRefType)) {
     return NextResponse.json(fail(Err.PARAM, "anchorRefType 非法"), { status: 400 });
   }
@@ -40,8 +40,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(fail(Err.STATE, "该实体已锚定"), { status: 409 });
   }
 
-  // 规范化 payload 哈希（实际上链值）
-  const ph = payloadHash({ anchorRefType, anchorRefId, contentSha256, meta: meta ?? {}, ts: Date.now() });
+  // 规范化 payload 哈希（实际上链值）——去掉 ts 保证确定性，幂等重试同一 payloadHash（金鱼 drift 3.3）
+  const ph = payloadHash({ anchorRefType, anchorRefId, contentSha256, meta: meta ?? {} });
 
   // 降级路径：先落哈希 PENDING（已交付哈希完整性），链 SDK 第二阶段接入后补 CONFIRMED
   const anchor = await prisma.blockchainAnchor.create({
@@ -54,6 +54,14 @@ export async function POST(req: NextRequest) {
       anchorStatus: "PENDING",
     },
   });
+
+  // 回填 Certification.anchorId（金鱼 drift 4.1 断链修复：verify 依赖 anchor 外键关系而非 anchorRefId，不回填则 API 锚定后公开核验读不到）
+  if (anchorRefType === "CERTIFICATION") {
+    await prisma.certification.update({
+      where: { id: anchorRefId },
+      data: { anchorId: anchor.id },
+    });
+  }
 
   return NextResponse.json(ok({ id: anchor.id, anchorStatus: anchor.anchorStatus, payloadHash: ph }));
 }

@@ -10,7 +10,11 @@ import { rateLimit, clientIp } from "@/lib/rateLimit";
 type Params = { params: Promise<{ certNo: string }> };
 
 // 公开核验（编号查询，匿名只读，返回证书状态/范围，不返回报告原文）
-export async function GET(_req: NextRequest, { params }: Params) {
+export async function GET(req: NextRequest, { params }: Params) {
+  // IP 限流（公开核验编号查询防枚举——金鱼 drift 3.2）
+  if (!rateLimit(`verify-get:${clientIp(req)}`, 100, 60_000)) {
+    return NextResponse.json(fail(Err.RATE_LIMIT, "核验过于频繁，请稍后再试"), { status: 429 });
+  }
   const { certNo } = await params;
 
   const cert = await prisma.certification.findUnique({

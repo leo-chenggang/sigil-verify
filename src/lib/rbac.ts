@@ -12,7 +12,7 @@ export const PERMISSIONS: Record<string, CertRole[]> = {
   "verify:sample:upload": ["MIG_PHOTOGRAPHER"],
   "verify:sample:publish": ["MIG_ADMIN", "MIG_CERT_OFFICER"],
   "verify:cert:view": ["MIG_ADMIN", "MIG_AUDITOR", "MIG_CERT_OFFICER"],
-  "verify:cert:create": ["MIG_CERT_OFFICER"],
+  "verify:cert:create": ["MIG_CERT_OFFICER", "MIG_ADMIN"], // 对齐 STRIDE 矩阵 ADMIN=200（金鱼 drift 3.4）
   "verify:cert:suspend": ["MIG_CERT_OFFICER"],
   "verify:cert:revoke": ["MIG_ADMIN"],
   "verify:anchor:create": ["MIG_ADMIN", "MIG_CERT_OFFICER"],
