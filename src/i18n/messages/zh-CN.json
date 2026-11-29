@@ -14,7 +14,22 @@
     "genuine": "真品",
     "notFound": "未找到",
     "mismatch": "不匹配",
-    "expired": "已过期"
+    "expired": "已过期",
+    "badge": "Trust Sigil · 验真认证",
+    "hint": "多维搜索：证书编号 · 持证人公司名 · 品类",
+    "verifyFailed": "核验请求失败，请重试",
+    "fileFailed": "文件核验失败，请重试",
+    "genuineDesc": "该证书由 SIGIL 签发且未被篡改",
+    "colCertNo": "证书编号",
+    "colHolder": "持证人",
+    "colScope": "认证范围",
+    "colValidity": "有效期",
+    "colAnchor": "链上存证",
+    "notFoundDesc": "该编号未在我们的在线库中，可能编号有误或证书已被撤销/下架。请核对编号后重试。",
+    "mismatchDesc": "上传文件与链上锚定哈希不一致，疑似被篡改。已转人工核验。",
+    "expiredDesc": "该证书已超过有效期。只展示有效证书，过期自动下架。",
+    "uploadDesc": "上传证书/报告 PDF，平台重算哈希与链上锚定比对，检测是否被篡改。",
+    "uploadNote": "仅凭编号不能核验报告内容，需提交完整文件（无缺页/涂改/压缩）"
   },
   "login": {
     "title": "登录",

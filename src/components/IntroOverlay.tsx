@@ -17,11 +17,9 @@ export default function IntroOverlay() {
       setReduced(true);
       return;
     }
-    // play-once（sessionStorage）：返回访客不重复看 intro
-    if (sessionStorage.getItem("sigil-intro-played")) return;
-    sessionStorage.setItem("sigil-intro-played", "1");
+    // Always 模式（诚实边界 2）：每次访问都显示 intro（去掉 sessionStorage play-once）
     setShow(true);
-    const t = setTimeout(() => setShow(false), 2800); // 2.8s：0.8s 进入 + 1.5s hold + 0.5s 余量
+    const t = setTimeout(() => setShow(false), 2600); // 2.6s：0.8s 进入 + 1.3s hold + 0.5s 余量
     return () => clearTimeout(t);
   }, []);
 

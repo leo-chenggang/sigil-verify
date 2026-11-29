@@ -14,7 +14,22 @@
     "genuine": "Genuine",
     "notFound": "Not Found",
     "mismatch": "Mismatch",
-    "expired": "Expired"
+    "expired": "Expired",
+    "badge": "Trust Sigil · Verification",
+    "hint": "Multi-search: cert no. · holder · category",
+    "verifyFailed": "Verify request failed, retry",
+    "fileFailed": "File verify failed, retry",
+    "genuineDesc": "Issued by SIGIL and not tampered",
+    "colCertNo": "Cert No.",
+    "colHolder": "Holder",
+    "colScope": "Scope",
+    "colValidity": "Validity",
+    "colAnchor": "On-chain",
+    "notFoundDesc": "Not in our online registry. Number may be wrong, or the certificate was revoked.",
+    "mismatchDesc": "Uploaded file hash differs from on-chain anchor. Suspected tampering, routed to manual review.",
+    "expiredDesc": "This certificate has expired. Only valid certificates are shown.",
+    "uploadDesc": "Upload the certificate/report PDF; the platform recomputes the hash and compares it against the on-chain anchor.",
+    "uploadNote": "A number alone cannot verify report content; submit the full file (no missing pages / edits / compression)."
   },
   "login": {
     "title": "Login",

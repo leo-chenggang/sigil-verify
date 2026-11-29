@@ -84,6 +84,47 @@ body {
 .sigil-link { color: #ccc; text-decoration: none; transition: color 0.15s; }
 .sigil-link:hover { color: #10F5A1; }
 
+/* UI/UX 全量迁移（诚实边界 1）：布局/导航/表格/徽章/标题组件类 */
+.sigil-header {
+  background: var(--nav);
+  color: #fff;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.sigil-header-inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.sigil-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #fff; }
+.sigil-brand-text { font-size: 18px; font-weight: 700; }
+.sigil-brand-accent { color: #10F5A1; }
+.sigil-brand-sub { font-size: 12px; color: #729BBF; }
+.sigil-nav { margin-left: auto; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.sigil-nav-active { color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
+
+.sigil-main { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+.sigil-h1 { font-size: 20px; margin-bottom: 4px; }
+.sigil-h2 { font-size: 16px; margin-bottom: 12px; }
+.sigil-subtitle { color: #565959; font-size: 13px; margin-bottom: 16px; }
+
+.sigil-badge { font-size: 11px; color: #ccc; border: 1px solid #555; padding: 2px 8px; border-radius: 3px; }
+
+.sigil-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sigil-th { text-align: left; background: #f0f2f2; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.sigil-td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+
+.sigil-field-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.sigil-field-input { width: 100%; border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; font-size: 14px; transition: border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out); }
+.sigil-field-input:focus { outline: none; border-color: #00C9A7; box-shadow: 0 0 0 3px rgba(16, 245, 161, 0.15); }
+
 /* 无障碍：prefers-reduced-motion 关闭所有动画（逆向标准） */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
