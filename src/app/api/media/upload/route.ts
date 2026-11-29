@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
       fileUrl,
       contentSha256,
       fileSize: BigInt(fileSize),
+      fileData: buf, // bytea 兜底（pitfall 31：云环境文件系统被覆盖时从 DB 读取）
       isOriginal: true,
     },
   });

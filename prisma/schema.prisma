@@ -188,6 +188,7 @@ model SupplierQualification {
   fileUrl    String
   fileSha256 String        @db.Char(64) // 原始文件 SHA-256（防篡改）
   fileSize   BigInt?
+  fileData   Bytes? // bytea 兜底（云环境文件系统被覆盖时读取，pitfall 31）
   uploadedBy String // 上传人（商家或 MIG）
   createdAt  DateTime      @default(now())
 
@@ -259,6 +260,7 @@ model MediaAsset {
   fileUrl       String
   contentSha256 String          @db.Char(64) // 原始文件 SHA-256（流式分块计算）
   fileSize      BigInt?
+  fileData      Bytes? // bytea 兜底（云环境文件系统被覆盖时读取，pitfall 31）
   exifDevice    String? // 拍摄设备 ID
   exifTime      DateTime? // 拍摄时间（EXIF）
   metaSha256    String?         @db.Char(64) // 元数据哈希（防篡改）

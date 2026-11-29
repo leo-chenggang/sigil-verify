@@ -8,6 +8,23 @@ import { ok, fail, Err } from "@/lib/error";
 
 type Params = { params: Promise<{ id: string }> };
 
+// GET 取证 findings（MIG 查看某商家的审核 findings，消费点——金鱼 drift 边界补齐）
+export async function GET(req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const token = extractToken(req.headers.get("authorization"));
+  const user = token ? await verifyToken(token) : null;
+  if (!user || !hasPermission(user.role, "verify:supplier:view")) {
+    return NextResponse.json(fail(Err.FORBIDDEN, "无权限"), { status: 403 });
+  }
+
+  const list = await prisma.auditFinding.findMany({
+    where: { audit: { supplierId: id } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return NextResponse.json(ok({ list }));
+}
+
 export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const token = extractToken(req.headers.get("authorization"));

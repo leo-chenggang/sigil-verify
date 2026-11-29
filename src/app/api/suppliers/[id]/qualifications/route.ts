@@ -11,6 +11,27 @@ type Params = { params: Promise<{ id: string }> };
 
 const QUAL_TYPES = ["BUSINESS_LICENSE", "USCC", "FACTORY_PHOTO", "TAX_REG", "EXPORT_LICENSE", "OTHER"];
 
+// GET 资质（SUPPLIER 自己的 / MIG，消费点——金鱼 drift 边界补齐）
+export async function GET(req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const token = extractToken(req.headers.get("authorization"));
+  const user = token ? await verifyToken(token) : null;
+  if (!user) {
+    return NextResponse.json(fail(Err.UNAUTHORIZED, "未认证"), { status: 401 });
+  }
+  if (!canAccessSupplier(user.role, user.supplierId, id)) {
+    return NextResponse.json(fail(Err.FORBIDDEN, "越权"), { status: 403 });
+  }
+
+  const list = await prisma.supplierQualification.findMany({
+    where: { supplierId: id },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, qualType: true, fileUrl: true, fileSha256: true, createdAt: true }, // 排除 BigInt fileSize / Bytes fileData（JSON 不可序列化）
+  });
+
+  return NextResponse.json(ok({ list }));
+}
+
 export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const token = extractToken(req.headers.get("authorization"));
@@ -44,13 +65,14 @@ export async function POST(req: NextRequest, { params }: Params) {
   // 同类资质唯一（upsert 覆盖旧文件）
   const q = await prisma.supplierQualification.upsert({
     where: { supplierId_qualType: { supplierId: id, qualType: qualType as never } },
-    update: { fileUrl, fileSha256: contentSha256, fileSize: BigInt(fileSize), uploadedBy: user.id },
+    update: { fileUrl, fileSha256: contentSha256, fileSize: BigInt(fileSize), fileData: buf, uploadedBy: user.id },
     create: {
       supplierId: id,
       qualType: qualType as never,
       fileUrl,
       fileSha256: contentSha256,
       fileSize: BigInt(fileSize),
+      fileData: buf, // bytea 兜底（pitfall 31）
       uploadedBy: user.id,
     },
   });

@@ -81,7 +81,7 @@ export default function CertPage() {
               value={certNo}
               onChange={(e) => setCertNo(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && verify()}
-              placeholder="输入证书编号（如 SGL-2026-000138）"
+              placeholder={t("cert.inputPlaceholder")}
               style={{ flex: 1, border: "1px solid #d5d9d9", borderRadius: 4, padding: "8px 12px", fontSize: 14 }}
             />
             <button
@@ -104,7 +104,7 @@ export default function CertPage() {
         {result && <ResultCard result={result} />}
 
         <section style={{ background: "#fff", border: "1px solid #d5d9d9", borderRadius: 6, padding: 20 }}>
-          <h2 style={{ fontSize: 16, marginBottom: 8 }}>上传文件核验（主动核验）</h2>
+          <h2 style={{ fontSize: 16, marginBottom: 8 }}>{t("cert.uploadButton")}</h2>
           <p style={{ color: "#565959", fontSize: 13, marginBottom: 12 }}>
             上传证书/报告 PDF，平台重算哈希与链上锚定比对，检测是否被篡改。
           </p>

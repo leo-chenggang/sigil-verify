@@ -1,5 +1,5 @@
 "use client";
-// MIG 认证工作台（登录后）：证书列表 + 权责分离提示
+// MIG 认证工作台（登录后）：证书列表 + 过期预警（消费点——金鱼 drift 边界补齐）
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -12,9 +12,18 @@ type CertItem = {
   supplier?: { companyName: string };
 };
 
+type AlertItem = {
+  id: string;
+  alertLevel: string;
+  dueDate: string;
+  status: string;
+  certification?: { certNo: string; validTo: string };
+};
+
 export default function VerifyPage() {
   const t = useTranslations();
   const [list, setList] = useState<CertItem[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,6 +39,13 @@ export default function VerifyPage() {
         else setError(json.message || "加载失败");
       })
       .catch(() => setError("请求失败"));
+    // 预警消费点（金鱼 drift 边界补齐）
+    fetch("/api/alerts", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.code === 0) setAlerts(json.data.list);
+      })
+      .catch(() => {});
   }, []);
 
   return (
@@ -51,6 +67,35 @@ export default function VerifyPage() {
         </p>
 
         {error && <p style={{ color: "#b12704" }}>{error}</p>}
+
+        {/* 过期预警消费点 */}
+        <section style={{ background: "#fff", border: "1px solid #d5d9d9", borderRadius: 6, padding: 20, marginBottom: 16 }}>
+          <h2 style={{ fontSize: 16, marginBottom: 12 }}>过期预警（{alerts.length}）</h2>
+          {alerts.length === 0 ? (
+            <p style={{ color: "#565959", fontSize: 13 }}>暂无过期预警</p>
+          ) : (
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <thead>
+                <tr>
+                  <th style={{ textAlign: "left", background: "#f0f2f2", padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>证书编号</th>
+                  <th style={{ textAlign: "left", background: "#f0f2f2", padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>预警级别</th>
+                  <th style={{ textAlign: "left", background: "#f0f2f2", padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>到期日</th>
+                  <th style={{ textAlign: "left", background: "#f0f2f2", padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                {alerts.map((a) => (
+                  <tr key={a.id}>
+                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>{a.certification?.certNo}</td>
+                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>{a.alertLevel}</td>
+                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>{a.dueDate.slice(0, 10)}</td>
+                    <td style={{ padding: "8px 10px", borderBottom: "1px solid #d5d9d9" }}>{a.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
 
         <section style={{ background: "#fff", border: "1px solid #d5d9d9", borderRadius: 6, padding: 20 }}>
           <h2 style={{ fontSize: 16, marginBottom: 12 }}>证书列表</h2>
