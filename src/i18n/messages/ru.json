@@ -15,5 +15,16 @@
     "notFound": "Не найдено",
     "mismatch": "Несоответствие",
     "expired": "Истёк"
+  },
+  "login": {
+    "title": "Вход",
+    "subtitle": "Рабочее место / Вход поставщика",
+    "accountPlaceholder": "Эл. почта или телефон",
+    "passwordPlaceholder": "Пароль",
+    "button": "Войти",
+    "loading": "Вход…",
+    "testAccount": "Тест: admin@sigil.com / Test1234!",
+    "failed": "Ошибка входа",
+    "networkError": "Ошибка сети"
   }
 }

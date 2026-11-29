@@ -15,5 +15,16 @@
     "notFound": "未找到",
     "mismatch": "不匹配",
     "expired": "已過期"
+  },
+  "login": {
+    "title": "登入",
+    "subtitle": "認證工作台 / 商家認證入口",
+    "accountPlaceholder": "電子郵件或手機號",
+    "passwordPlaceholder": "密碼",
+    "button": "登入",
+    "loading": "登入中…",
+    "testAccount": "測試帳號：admin@sigil.com / Test1234!",
+    "failed": "登入失敗",
+    "networkError": "網路請求失敗"
   }
 }

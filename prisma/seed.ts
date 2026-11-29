@@ -10,10 +10,10 @@ async function main() {
 
   // ── 测试账号（4 个 MIG 角色；权责分离：AUDITOR 取证 / CERT_OFFICER 决定）──
   const users = [
-    { role: "MIG_ADMIN" as const, email: "admin@verify.local", name: "MIG 管理员" },
-    { role: "MIG_AUDITOR" as const, email: "auditor@verify.local", name: "审核员" },
-    { role: "MIG_PHOTOGRAPHER" as const, email: "photo@verify.local", name: "拍摄员" },
-    { role: "MIG_CERT_OFFICER" as const, email: "cert@verify.local", name: "认证负责人" },
+    { role: "MIG_ADMIN" as const, email: "admin@sigil.com", name: "MIG 管理员" },
+    { role: "MIG_AUDITOR" as const, email: "auditor@sigil.com", name: "审核员" },
+    { role: "MIG_PHOTOGRAPHER" as const, email: "photo@sigil.com", name: "拍摄员" },
+    { role: "MIG_CERT_OFFICER" as const, email: "cert@sigil.com", name: "认证负责人" },
   ];
 
   for (const u of users) {

@@ -15,5 +15,16 @@
     "notFound": "Not Found",
     "mismatch": "Mismatch",
     "expired": "Expired"
+  },
+  "login": {
+    "title": "Login",
+    "subtitle": "Cert Workbench / Supplier Entry",
+    "accountPlaceholder": "Email or phone",
+    "passwordPlaceholder": "Password",
+    "button": "Sign in",
+    "loading": "Signing in…",
+    "testAccount": "Test: admin@sigil.com / Test1234!",
+    "failed": "Login failed",
+    "networkError": "Network error"
   }
 }

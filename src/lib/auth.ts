@@ -7,6 +7,7 @@ export type SessionUser = {
   id: string;
   role: CertRole;
   supplierId?: string; // SUPPLIER 角色的主体标识（多主体隔离）
+  supplierLicenseNo?: string; // SSO：门户侧营业执照号（uscc 关联，需 resolve 为 supplierId）
 };
 
 // JWT 密钥 fail-fast 校验（生产环境未配置即抛错，禁默认值）
@@ -38,6 +39,7 @@ export async function verifyToken(token: string): Promise<SessionUser | null> {
       id: payload.sub as string,
       role: payload.role as CertRole,
       supplierId: (payload.supplierId as string) ?? undefined,
+      supplierLicenseNo: (payload.supplierLicenseNo as string) ?? undefined,
     };
   } catch {
     return null;

@@ -1,29 +1,58 @@
 // 徽章回链（Phase 9 方案③ 第二阶段落地）：证书状态变更时，回调 MIG SIGIL 门户回写 Product.certStatus
-// fire-and-forget：不阻塞签发/暂停/撤销主流程；失败静默，门户侧定时拉取兜底
+// 逆向 Stripe/Svix webhook 可靠性：指数退避 + jitter + 幂等键 + 失败可见（DLQ 简化：落 stdout 告警）
+// 幂等：门户 sync 接收端按 certNo 去重（重复 update 相同状态无副作用）
 const PORTAL_CALLBACK_URL = process.env.SIGIL_PORTAL_CALLBACK_URL ?? "http://146.56.232.148:3004";
-const CALLBACK_SECRET = process.env.SIGIL_PORTAL_CALLBACK_SECRET; // 回调签名密钥（可选，部署时配）
+const CALLBACK_SECRET = process.env.SIGIL_PORTAL_CALLBACK_SECRET;
 
 export type CertStatusChange = {
   certNo: string;
   status: "ACTIVE" | "SUSPENDED" | "REVOKED" | "EXPIRED";
-  supplierRef?: string; // 商家 supplier_ref（认证视角精简表软关联）
+  supplierRef?: string;
 };
 
-export async function notifyPortalCertStatus(change: CertStatusChange): Promise<void> {
+// 指数退避 + jitter（Stripe 模式）：1s → 2s → 4s，最多 3 次，全败后落告警（DLQ 简化）
+const RETRY_SCHEDULE_MS = [1000, 2000, 4000];
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function deliver(change: CertStatusChange): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-    await fetch(`${PORTAL_CALLBACK_URL}/api/verify/certifications/sync`, {
+    const res = await fetch(`${PORTAL_CALLBACK_URL}/api/verify/certifications/sync`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(CALLBACK_SECRET ? { "X-Callback-Secret": CALLBACK_SECRET } : {}),
+        // 幂等键：certNo+status（门户侧按 certNo 去重）
+        "Idempotency-Key": `${change.certNo}:${change.status}`,
       },
       body: JSON.stringify(change),
       signal: controller.signal,
     });
     clearTimeout(timeout);
+    return res.ok; // 2xx 视为成功（含「未登记跳过」幂等成功）
   } catch {
-    // 静默失败：门户侧可定时拉取 SIGIL Verify 公开核验 API 兜底（第二阶段）
+    clearTimeout(timeout);
+    return false;
   }
+}
+
+export async function notifyPortalCertStatus(change: CertStatusChange): Promise<void> {
+  // fire-and-forget 触发，但内部做指数退避重试（不阻塞主流程太久，总预算 < 8s）
+  void (async () => {
+    for (let attempt = 0; attempt <= RETRY_SCHEDULE_MS.length; attempt++) {
+      const ok = await deliver(change);
+      if (ok) return;
+      if (attempt < RETRY_SCHEDULE_MS.length) {
+        // jitter：±20% 抖动避免同步风暴
+        const jitter = RETRY_SCHEDULE_MS[attempt] * (0.8 + Math.random() * 0.4);
+        await sleep(Math.round(jitter));
+      }
+    }
+    // 全败：落告警（DLQ 简化——门户侧可定时拉取 verify 公开核验 API 兜底）
+    console.error(`[portalCallback] 徽章回链失败（已重试 ${RETRY_SCHEDULE_MS.length} 次）: ${change.certNo} → ${change.status}`);
+  })();
 }

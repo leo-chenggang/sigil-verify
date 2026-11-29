@@ -12,6 +12,11 @@ export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 
 export async function GET(req: NextRequest) {
   const token = extractToken(req.headers.get("authorization"));
   const user = token ? await verifyToken(token) : null;
+  // SSO：SUPPLIER 角色用 supplierLicenseNo（uscc）resolve 为 supplierId（多主体隔离）
+  if (user?.role === "SUPPLIER" && !user.supplierId && user.supplierLicenseNo) {
+    const supplier = await prisma.certSupplier.findUnique({ where: { uscc: user.supplierLicenseNo } });
+    if (supplier) user.supplierId = supplier.id;
+  }
   if (!user || (!hasPermission(user.role, "verify:cert:view") && user.role !== "SUPPLIER")) {
     return NextResponse.json(fail(Err.FORBIDDEN, "无权限"), { status: 403 });
   }

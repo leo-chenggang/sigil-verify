@@ -15,5 +15,16 @@
     "notFound": "Табылган жок",
     "mismatch": "Дал келбейт",
     "expired": "Мөөнөтү бүткөн"
+  },
+  "login": {
+    "title": "Кирүү",
+    "subtitle": "Сертификат аянтчасы / Жеткирүүчү кирүү",
+    "accountPlaceholder": "Эл. почта же телефон",
+    "passwordPlaceholder": "Сыр сөз",
+    "button": "Кирүү",
+    "loading": "Кирүү…",
+    "testAccount": "Тест: admin@sigil.com / Test1234!",
+    "failed": "Кирүү катасы",
+    "networkError": "Тармак катасы"
   }
 }

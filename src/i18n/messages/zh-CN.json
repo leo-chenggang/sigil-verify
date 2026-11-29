@@ -15,5 +15,16 @@
     "notFound": "未找到",
     "mismatch": "不匹配",
     "expired": "已过期"
+  },
+  "login": {
+    "title": "登录",
+    "subtitle": "认证工作台 / 商家认证入口",
+    "accountPlaceholder": "邮箱或手机号",
+    "passwordPlaceholder": "密码",
+    "button": "登录",
+    "loading": "登录中…",
+    "testAccount": "测试账号：admin@sigil.com / Test1234!",
+    "failed": "登录失败",
+    "networkError": "网络请求失败"
   }
 }
