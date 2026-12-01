@@ -42,18 +42,8 @@ export default function SupplierPage() {
 
   return (
     <div>
-      <header className="sigil-header" style={{ padding: "8px 16px" }}>
-        <span className="sigil-brand-text">SIGIL<span style={{ color: "#10F5A1" }}>Verify</span></span>
-        <span className="sigil-badge">{t("supplier.badge")}</span>
-        <nav className="sigil-nav">
-          <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.publicVerify")}</a>
-          <a href="/supplier" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t("nav.supplier")}</a>
-          <a href="/verify" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.workbench")}</a>
-        </nav>
-      </header>
-
       <main className="sigil-main" style={{ maxWidth: 760 }}>
-        <h1 className="sigil-h1">{t("supplier.title")}</h1>
+        <h1 className="sigil-h1">{t("supplier.title")} <span className="sigil-badge">{t("supplier.badge")}</span></h1>
         <p className="sigil-subtitle">{t("supplier.subtitle")}</p>
 
         <section style={{ background: "#fff", border: "1px solid #d5d9d9", borderRadius: 6, padding: 20 }}>

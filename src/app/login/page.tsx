@@ -35,7 +35,10 @@ export default function LoginPage() {
       if (json.data.refreshToken) localStorage.setItem("sigil-verify-refresh", json.data.refreshToken);
       if (json.data.user) localStorage.setItem("sigil-verify-user", JSON.stringify(json.data.user)); // 存 user（role 供工作台操作按钮显示）
       setLeaving(true); // 登录成功：splash 放大淡出过渡
-      setTimeout(() => router.push("/verify"), 650);
+      // 角色独立路由（顶级竞品标准）：PHOTOGRAPHER → 样品工作台，其他角色 → 认证工作台
+      const role = json.data.user?.role;
+      const target = role === "MIG_PHOTOGRAPHER" ? "/samples" : "/verify";
+      setTimeout(() => router.push(target), 650);
     } catch {
       setError(t("login.networkError"));
       setLoading(false);

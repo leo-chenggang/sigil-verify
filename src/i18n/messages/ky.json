@@ -3,7 +3,9 @@
   "nav": {
     "publicVerify": "Ачык текшерүү",
     "supplier": "Жеткирүүчү сертификациясы",
-    "workbench": "Иш тактасы"
+    "workbench": "Иш тактасы",
+    "backToPortal": "SIGIL порталына кайтуу",
+    "language": "Тил"
   },
   "cert": {
     "title": "Сертификатты текшерүү",
@@ -141,5 +143,20 @@
     "back": "Артка",
     "needLogin": "Алгач кириңиз",
     "requestFailed": "Сурам катасы"
+  },
+  "samples": {
+    "title": "Үлгү панели",
+    "subtitle": "Кабыл алуу · Тартуу · Жарыялоо",
+    "badge": "Сүрөтчү",
+    "colSampleNo": "Үлгү №",
+    "colSupplier": "Жеткирүүчү",
+    "colStatus": "Статус",
+    "colTracking": "Трек",
+    "colActions": "Аракеттер",
+    "receive": "Кабыл алуу",
+    "shootStart": "Тартууну баштоо",
+    "shootDone": "Тартууну бүтүрүү",
+    "publish": "Жарыялоо",
+    "empty": "Үлгү жок"
   }
 }

@@ -1,14 +1,15 @@
-// next-intl 配置（i18n 五语种接线，金鱼 drift 3.1 修复）
+// next-intl 配置（i18n 五语种，对齐 SIGIL 门户：共享 NEXT_LOCALE cookie + 统一语言代码 zh）
 import { getRequestConfig } from "next-intl/server";
+import { cookies } from "next/headers";
 
-const LOCALES = ["en", "zh-CN", "zh-TW", "ru", "ky"];
+// 与 SIGIL 门户一致的语言代码（门户用 zh 表示简体，此处对齐保证 cookie 共享后语言一致）
+const LOCALES = ["en", "zh", "zh-TW", "ru", "ky"] as const;
 
-export default getRequestConfig(async ({ requestLocale }) => {
-  // 第一阶段：从 cookie/accept-language 检测，默认 zh-CN（不加 locale 前缀路由，第二阶段补前缀）
-  let locale = await requestLocale;
-  if (!locale || !LOCALES.includes(locale)) {
-    locale = "zh-CN";
-  }
+export default getRequestConfig(async () => {
+  // 显式读 NEXT_LOCALE cookie（与门户共享，切语言后回门户保持一致）
+  const cookieStore = await cookies();
+  const raw = cookieStore.get("NEXT_LOCALE")?.value;
+  const locale = (LOCALES as readonly string[]).includes(raw as string) ? (raw as string) : "zh";
   return {
     locale,
     messages: (await import(`./messages/${locale}.json`)).default,

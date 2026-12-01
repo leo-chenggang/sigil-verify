@@ -3,7 +3,9 @@
   "nav": {
     "publicVerify": "Public Verify",
     "supplier": "Supplier Certification",
-    "workbench": "Cert Workbench"
+    "workbench": "Cert Workbench",
+    "backToPortal": "Back to SIGIL Portal",
+    "language": "Language"
   },
   "cert": {
     "title": "Certificate Verification",
@@ -141,5 +143,20 @@
     "back": "Back to workbench",
     "needLogin": "Please sign in first",
     "requestFailed": "Request failed"
+  },
+  "samples": {
+    "title": "Sample Workbench",
+    "subtitle": "Receive · Shoot · Publish",
+    "badge": "Photographer",
+    "colSampleNo": "Sample No",
+    "colSupplier": "Supplier",
+    "colStatus": "Status",
+    "colTracking": "Tracking",
+    "colActions": "Actions",
+    "receive": "Receive",
+    "shootStart": "Start Shoot",
+    "shootDone": "Finish Shoot",
+    "publish": "Publish",
+    "empty": "No samples"
   }
 }

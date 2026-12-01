@@ -3,7 +3,9 @@
   "nav": {
     "publicVerify": "公开核验",
     "supplier": "商家认证",
-    "workbench": "认证工作台"
+    "workbench": "认证工作台",
+    "backToPortal": "返回 SIGIL 门户",
+    "language": "语言"
   },
   "cert": {
     "title": "证书核验",
@@ -141,5 +143,20 @@
     "back": "返回工作台",
     "needLogin": "请先登录",
     "requestFailed": "请求失败"
+  },
+  "samples": {
+    "title": "样品工作台",
+    "subtitle": "收样 · 拍摄 · 上架",
+    "badge": "拍摄员",
+    "colSampleNo": "寄样单号",
+    "colSupplier": "供应商",
+    "colStatus": "状态",
+    "colTracking": "物流单号",
+    "colActions": "操作",
+    "receive": "收样",
+    "shootStart": "开始拍摄",
+    "shootDone": "完成拍摄",
+    "publish": "上架",
+    "empty": "暂无样品"
   }
 }

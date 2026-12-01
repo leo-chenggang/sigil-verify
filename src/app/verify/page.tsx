@@ -168,20 +168,10 @@ export default function VerifyPage() {
 
   return (
     <div>
-      <header className="sigil-header" style={{ padding: "8px 16px" }}>
-        <span className="sigil-brand-text">SIGIL<span style={{ color: "#10F5A1" }}>Verify</span></span>
-        <span className="sigil-badge">{t("verify.badge")}</span>
-        <nav className="sigil-nav">
-          <a href="/cert" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.publicVerify")}</a>
-          <a href="/supplier" style={{ color: "#ccc", textDecoration: "none" }}>{t("nav.supplier")}</a>
-          <a href="/verify" style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{t("nav.workbench")}</a>
-        </nav>
-      </header>
-
       <main className="sigil-main" style={{ maxWidth: 960 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
-            <h1 className="sigil-h1">{t("verify.title")}</h1>
+            <h1 className="sigil-h1">{t("verify.title")} <span className="sigil-badge">{t("verify.badge")}</span></h1>
             <p className="sigil-subtitle">{t("verify.subtitle")}</p>
           </div>
           {canCreate && (

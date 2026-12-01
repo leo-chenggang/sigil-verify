@@ -3,7 +3,9 @@
   "nav": {
     "publicVerify": "Публичная проверка",
     "supplier": "Сертификация поставщика",
-    "workbench": "Рабочая панель"
+    "workbench": "Рабочая панель",
+    "backToPortal": "Вернуться к порталу SIGIL",
+    "language": "Язык"
   },
   "cert": {
     "title": "Проверка сертификата",
@@ -141,5 +143,20 @@
     "back": "Назад",
     "needLogin": "Сначала войдите",
     "requestFailed": "Ошибка запроса"
+  },
+  "samples": {
+    "title": "Панель образцов",
+    "subtitle": "Приём · Съёмка · Публикация",
+    "badge": "Фотограф",
+    "colSampleNo": "№ образца",
+    "colSupplier": "Поставщик",
+    "colStatus": "Статус",
+    "colTracking": "Трек",
+    "colActions": "Действия",
+    "receive": "Принять",
+    "shootStart": "Начать съёмку",
+    "shootDone": "Завершить съёмку",
+    "publish": "Опубликовать",
+    "empty": "Нет образцов"
   }
 }

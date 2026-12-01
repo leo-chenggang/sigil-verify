@@ -20,15 +20,47 @@ export default function IntroOverlay() {
     }
   }, []);
 
-  // 只在首页（/cert）显示，每次进入首页都触发；工作流中（/verify 等）不显示
+  // 顶级竞品动画显示逻辑（逆向 Charmotion/Three.js intro/Google 标准）：
+  // 1. 每 session 播一次（sessionStorage 去重，新 tab/会话再播）
+  // 2. ?noload 跳过（开发/测试/分享 escape hatch）
+  // 3. 只在首页（/cert）显示；工作流（/verify 等）不显示
+  // 4. prefers-reduced-motion 跳过
   useEffect(() => {
     if (reduced) return;
-    if (pathname === "/cert") {
-      setShow(true);
-      const t = setTimeout(() => setShow(false), 2600); // 2.6s：0.8s 进入 + 1.3s hold + 0.5s 余量
-      return () => clearTimeout(t);
+    if (pathname !== "/cert") return;
+    // URL escape hatch：?noload 跳过 intro（开发/测试/分享）
+    try {
+      if (new URLSearchParams(window.location.search).has("noload")) return;
+    } catch {}
+    // 每 session 播一次（sessionStorage 去重，storage 被禁则跳过不崩溃）
+    try {
+      if (sessionStorage.getItem("sigil-intro-seen")) return;
+      sessionStorage.setItem("sigil-intro-seen", "1");
+    } catch {
+      return; // storage 被禁：跳过 intro，不破坏页面
     }
+    setShow(true);
+    const t = setTimeout(() => setShow(false), 2600); // 2.6s：0.8s 进入 + 1.3s hold + 0.5s 余量
+    return () => clearTimeout(t);
   }, [pathname, reduced]);
+
+  // 跳过（顶级竞品最重要规则：点击/按键跳过，不能跳过的动画是给作者看的不是给访客的）
+  function skip() {
+    setShow(false);
+  }
+
+  // 键盘跳过（Escape/Enter/空格，键盘用户无障碍）
+  useEffect(() => {
+    if (!show) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        skip();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [show]);
 
   return (
     <AnimatePresence>
@@ -38,6 +70,8 @@ export default function IntroOverlay() {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.55, ease: "easeIn" }}
+          onClick={skip}
+          aria-hidden="true"
           style={{
             position: "fixed",
             inset: 0,
@@ -48,6 +82,7 @@ export default function IntroOverlay() {
             justifyContent: "center",
             background: "radial-gradient(1200px 700px at 50% 35%, #142636 0%, #0A1624 50%, #050A10 100%)",
             overflow: "hidden",
+            cursor: "pointer",
           }}
         >
           {/* 盾牌 + 立体 S + 青绿发光对勾（复用 SIGIL 设计LOGO源码.svg 的 path） */}
@@ -180,6 +215,30 @@ export default function IntroOverlay() {
               style={{ width: 8, height: 8, borderRadius: "50%", background: "#10F5A1", boxShadow: "0 0 12px #10F5A1" }}
             />
           </motion.div>
+
+          {/* 跳过按钮（顶级竞品最重要规则：可跳过） */}
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.6 }}
+            transition={{ delay: 1.1, duration: 0.4 }}
+            onClick={(e) => { e.stopPropagation(); skip(); }}
+            style={{
+              position: "absolute",
+              bottom: "8%",
+              left: "50%",
+              transform: "translateX(-50%)",
+              background: "transparent",
+              border: "1px solid rgba(255,255,255,0.35)",
+              color: "#fff",
+              padding: "8px 28px",
+              borderRadius: 20,
+              fontSize: 13,
+              letterSpacing: "0.12em",
+              cursor: "pointer",
+            }}
+          >
+            SKIP ↵
+          </motion.button>
         </motion.div>
       )}
     </AnimatePresence>
