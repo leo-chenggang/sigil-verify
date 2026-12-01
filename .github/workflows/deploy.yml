@@ -1,0 +1,43 @@
+name: Deploy SIGIL Verify
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 打包源码（排除 .git/node_modules/.next/.env）
+      - name: Tar source
+        run: tar --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='.env' -czf /tmp/deploy.tar.gz .
+
+      # scp 打包文件到服务器
+      - name: Copy tar to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: "/tmp/deploy.tar.gz"
+          target: "/tmp/deploy.tar.gz"
+
+      # ssh 解压 + install + db push + build + restart
+      - name: Deploy and restart
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            cd /var/www/sigil-verify
+            tar xzf /tmp/deploy.tar.gz
+            npm install --registry=https://registry.npmmirror.com --no-audit --no-fund
+            npx prisma db push --accept-data-loss
+            npm run build --webpack
+            pm2 restart sigil-verify
+            curl -s -o /dev/null -w "verify:%{http_code}" http://localhost:3102/cert
