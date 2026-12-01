@@ -19,8 +19,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale}>
       <body>
         <IntroOverlay />
-        <Header />
-        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages} locale={locale}>
+          <Header />
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );
