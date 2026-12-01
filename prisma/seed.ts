@@ -37,6 +37,24 @@ async function main() {
   });
   console.log(`测试商家 ${supplier.companyName} (id=${supplier.id})`);
 
+  // ── 测试商家审核记录（APPROVED，供签发测试/演示，幂等：无 APPROVED 才建）──
+  const approvedAudit = await prisma.supplierAudit.findFirst({
+    where: { supplierId: supplier.id, status: "APPROVED" },
+  });
+  if (!approvedAudit) {
+    await prisma.supplierAudit.create({
+      data: {
+        supplierId: supplier.id,
+        status: "APPROVED",
+        decisionNote: "测试数据：示例商家已通过审核（供签发演示）",
+        reviewedAt: new Date(),
+        validFrom: new Date("2026-01-01"),
+        validTo: new Date("2027-01-01"),
+      },
+    });
+    console.log("创建测试商家审核记录（APPROVED）");
+  }
+
   // ── 测试证书（供公开核验演示，四态：有效 GENUINE）──
   const certNo = "SGL-2026-000138";
   const existingCert = await prisma.certification.findUnique({ where: { certNo } });

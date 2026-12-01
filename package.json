@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "e2e": "cypress run",
+    "e2e:verify": "cypress run --spec cypress/e2e/api-verify.cy.ts",
+    "e2e:lifecycle": "cypress run --spec cypress/e2e/api-lifecycle.cy.ts",
+    "e2e:ui": "cypress run --spec cypress/e2e/ui-cert.cy.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -30,10 +34,12 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.4",
+    "@tailwindcss/turbopack": "^4.3.5",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cypress": "^15.21.2",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "tsx": "^4",

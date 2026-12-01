@@ -1,4 +1,4 @@
-// SIGIL Verify 全局样式（SIGIL Cyber Emerald 配色 token，对齐新 logo）
+/* SIGIL Verify 全局样式（SIGIL Cyber Emerald 配色 token，对齐新 logo） */
 :root {
   --nav: #0A1624;          /* 深蓝夜幕（主导航，替代 Amazon #131921）*/
   --nav2: #142636;         /* 次级深蓝 */

@@ -11,3 +11,8 @@ next-env.d.ts
 
 # 上传文件（哈希落库，磁盘文件不入库）
 public/uploads/
+
+# Cypress
+cypress/videos
+cypress/screenshots
+cypress/downloads

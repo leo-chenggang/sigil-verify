@@ -112,7 +112,7 @@ export default function CertPage() {
               className="sigil-input"
               style={{ flex: 1 }}
             />
-            <button onClick={verify} disabled={loading} className="sigil-btn" style={{ background: "#10F5A1", color: "#0A1624", padding: "0 20px" }}>
+            <button onClick={verify} disabled={loading} data-testid="verify-button" className="sigil-btn" style={{ background: "#10F5A1", color: "#0A1624", padding: "0 20px" }}>
               {loading ? "…" : t("cert.verifyButton")}
             </button>
           </div>
