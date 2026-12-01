@@ -19,6 +19,17 @@ export async function GET(req: NextRequest, { params }: Params) {
   }
   const { certNo } = await params;
 
+  // 核验日志（复制检测，BrandedMark 模式）：记录每次公开核验（fire-and-forget）
+  const ua = req.headers.get("user-agent") ?? "";
+  void prisma.verificationLog.create({
+    data: {
+      certNo,
+      ip: clientIp(req),
+      device: ua.slice(0, 200),
+      result: "QUERY",
+    },
+  }).catch(() => {});
+
   const cert = await prisma.certification.findUnique({
     where: { certNo },
     include: { supplier: true, anchor: true },
@@ -37,6 +48,15 @@ export async function GET(req: NextRequest, { params }: Params) {
   }
 
   // 有效 → GENUINE（签发方 + 未篡改，结构化字段展示）
+  // 复制检测（BrandedMark 模式）：同 certNo 10 分钟内核验 > 5 次 → 标记疑似复制/异常
+  const dupCount = await prisma.verificationLog.count({
+    where: {
+      certNo,
+      createdAt: { gt: new Date(Date.now() - 10 * 60 * 1000) },
+    },
+  });
+  const dupAlert = dupCount > 5;
+
   return NextResponse.json(
     ok({
       verified: true,
@@ -48,6 +68,7 @@ export async function GET(req: NextRequest, { params }: Params) {
       certType: cert.certType,
       validFrom: cert.validFrom,
       validTo: cert.validTo,
+      dupAlert,
       anchor: cert.anchor
         ? { txid: cert.anchor.txid, anchorStatus: cert.anchor.anchorStatus }
         : null,

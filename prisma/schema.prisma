@@ -434,3 +434,16 @@ model TokenRevocation {
   revokedAt  DateTime @default(now())
   reason     String? // 吊销原因（logout / revoke / rotate）
 }
+
+// 核验日志（复制检测，BrandedMark 模式）：记录每次公开核验，异常频次可触发警报
+model VerificationLog {
+  id        String   @id @default(cuid())
+  certNo    String // 被核验的证书编号
+  ip        String? // 核验来源 IP
+  device    String? // 设备指纹（User-Agent 摘要）
+  result    String // 核验结果 GENUINE/NOT_FOUND/MISMATCH/EXPIRED
+  createdAt DateTime @default(now())
+
+  @@index([certNo, createdAt])
+  @@index([ip, createdAt])
+}

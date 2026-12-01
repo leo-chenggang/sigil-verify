@@ -29,7 +29,15 @@
     "mismatchDesc": "Uploaded file hash differs from on-chain anchor. Suspected tampering, routed to manual review.",
     "expiredDesc": "This certificate has expired. Only valid certificates are shown.",
     "uploadDesc": "Upload the certificate/report PDF; the platform recomputes the hash and compares it against the on-chain anchor.",
-    "uploadNote": "A number alone cannot verify report content; submit the full file (no missing pages / edits / compression)."
+    "uploadNote": "A number alone cannot verify report content; submit the full file (no missing pages / edits / compression).",
+    "scanButton": "Scan QR",
+    "scanDesc": "Scan the QR code on the certificate",
+    "scanning": "Scanning…",
+    "dragDrop": "Drag & drop file here, or click to select",
+    "colTxid": "On-chain TX",
+    "anchorPending": "Attestation pending (hash recorded)",
+    "dupAlert": "Frequent verification detected, routed for review",
+    "scanFailed": "QR scan failed, please retry or enter the number manually"
   },
   "login": {
     "title": "Login",

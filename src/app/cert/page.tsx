@@ -1,10 +1,13 @@
 "use client";
-// 公开核验端（买家免登录）：证书编号查询 + 四态结果 + 上传文件核验
+// 公开核验端（买家免登录）：证书编号查询 + 四态结果 + 上传文件核验 + 扫码 + 拖拽 + 链上 explorer
 // 四态（Blocker-2 修正）：GENUINE / NOT_FOUND / MISMATCH / EXPIRED
-// UI/UX 全量迁移（诚实边界 1）：内联 style → 统一 class + i18n 全量 t() 包裹
-import { useState } from "react";
+// 对齐顶级竞品（SGS eCERT / Fidaty / BrandedMark）：扫码核验 + explorer 链接 + 拖拽上传
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import { Html5Qrcode } from "html5-qrcode";
+
+const EXPLORER = process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER; // 如 https://explorer.xxx/tx/（链选型确定后配置）
 
 type VerifyResult = {
   verified: boolean;
@@ -16,6 +19,7 @@ type VerifyResult = {
   certType?: string;
   validFrom?: string;
   validTo?: string;
+  dupAlert?: boolean;
   anchor?: { txid?: string | null; anchorStatus?: string } | null;
 };
 
@@ -26,6 +30,8 @@ export default function CertPage() {
   const [result, setResult] = useState<VerifyResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function verify() {
     if (!certNo.trim()) return;
@@ -63,6 +69,31 @@ export default function CertPage() {
     }
   }
 
+  // 扫码核验（html5-qrcode 文件扫描：选二维码图片 → 读出 certNo 自动填入，无需相机 HTTPS）
+  async function scanQR() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      try {
+        const html5QrCode = new Html5Qrcode("qr-reader-temp");
+        const decoded = await html5QrCode.scanFile(file, true);
+        if (decoded) {
+          setCertNo(decoded);
+          // 自动核验扫出的编号
+          const res = await fetch(`/api/certifications/${encodeURIComponent(decoded)}/verify`);
+          const json = await res.json();
+          setResult(json.data as VerifyResult);
+        }
+      } catch {
+        setError(t("cert.scanFailed"));
+      }
+    };
+    input.click();
+  }
+
   return (
     <div>
       <main className="sigil-main" style={{ maxWidth: 760 }}>
@@ -82,6 +113,12 @@ export default function CertPage() {
               {loading ? "…" : t("cert.verifyButton")}
             </button>
           </div>
+          <div style={{ display: "flex", gap: 12, marginTop: 10, alignItems: "center" }}>
+            <button onClick={scanQR} className="sigil-btn" style={{ background: "#142636", color: "#fff", fontSize: 13, padding: "6px 14px" }}>
+              📷 {t("cert.scanButton")}
+            </button>
+            <span style={{ fontSize: 12, color: "#565959" }}>{t("cert.scanDesc")}</span>
+          </div>
           <p style={{ fontSize: 12, color: "#565959", marginTop: 8 }}>{t("cert.hint")}</p>
         </section>
 
@@ -93,10 +130,40 @@ export default function CertPage() {
 
         {result && <ResultCard result={result} />}
 
+        {/* 上传文件核验（拖拽 + 点击，对齐上传三铁律） */}
         <section className="sigil-card" style={{ padding: 20 }}>
           <h2 className="sigil-h2" style={{ marginBottom: 8 }}>{t("cert.uploadButton")}</h2>
           <p className="sigil-subtitle" style={{ marginBottom: 12 }}>{t("cert.uploadDesc")}</p>
-          <input type="file" accept=".pdf,image/*" onChange={(e) => e.target.files?.[0] && verifyFile(e.target.files[0])} style={{ fontSize: 13 }} />
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) verifyFile(f);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              border: dragging ? "2px dashed #00C9A7" : "2px dashed #d5d9d9",
+              borderRadius: 8,
+              padding: "28px 16px",
+              textAlign: "center",
+              cursor: "pointer",
+              background: dragging ? "#f0faf5" : "#fafafa",
+              transition: "border-color 0.15s, background 0.15s",
+            }}
+          >
+            <p style={{ fontSize: 14, color: "#565959" }}>{t("cert.dragDrop")}</p>
+            <p style={{ fontSize: 12, color: "#999", marginTop: 6 }}>.pdf / image · ≤20MB</p>
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,image/*"
+            onChange={(e) => e.target.files?.[0] && verifyFile(e.target.files[0])}
+            style={{ display: "none" }}
+          />
           <p style={{ fontSize: 12, color: "#999", marginTop: 8 }}>{t("cert.uploadNote")}</p>
         </section>
       </main>
@@ -113,13 +180,33 @@ function ResultCard({ result }: { result: VerifyResult }) {
           <span style={{ background: "#10F5A1", color: "#fff", padding: "3px 10px", borderRadius: 12, fontSize: 12 }}>✓ {t("cert.genuine")} GENUINE</span>
           {" "}{t("cert.genuineDesc")}
         </h2>
+        {result.dupAlert && (
+          <p style={{ background: "#fff8f0", border: "1px solid #d5d9d9", borderRadius: 6, padding: "8px 12px", fontSize: 12, color: "#b12704", marginBottom: 12 }}>
+            ⚠ {t("cert.dupAlert")}
+          </p>
+        )}
         <table className="sigil-table">
           <tbody>
             <Row label={t("cert.colCertNo")} value={result.certNo} />
             <Row label={t("cert.colHolder")} value={result.supplier} />
             <Row label={t("cert.colScope")} value={result.scope} />
             <Row label={t("cert.colValidity")} value={`${fmtDate(result.validFrom)} 至 ${fmtDate(result.validTo)}`} />
-            {result.anchor?.txid && <Row label={t("cert.colAnchor")} value={`${result.anchor.txid.slice(0, 10)}…（${result.anchor.anchorStatus}）`} />}
+            {result.anchor?.txid ? (
+              <Row
+                label={t("cert.colTxid")}
+                value={
+                  EXPLORER ? (
+                    <a href={`${EXPLORER}${result.anchor.txid}`} target="_blank" rel="noopener noreferrer" style={{ color: "#008E89", textDecoration: "underline" }}>
+                      {result.anchor.txid.slice(0, 16)}… ↗
+                    </a>
+                  ) : (
+                    `${result.anchor.txid.slice(0, 10)}…（${result.anchor.anchorStatus}）`
+                  )
+                }
+              />
+            ) : (
+              result.anchor && <Row label={t("cert.colTxid")} value={t("cert.anchorPending")} />
+            )}
           </tbody>
         </table>
       </section>
@@ -158,7 +245,7 @@ function ResultCard({ result }: { result: VerifyResult }) {
   );
 }
 
-function Row({ label, value }: { label: string; value?: string }) {
+function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   if (!value) return null;
   return (
     <tr>
