@@ -8,6 +8,7 @@ import { canTransitionCert } from "@/lib/stateMachine";
 import { ok, fail, Err } from "@/lib/error";
 import { notifyPortalCertStatus } from "@/lib/portalCallback";
 import { writeAuditLog } from "@/lib/auditLog";
+import { cacheInvalidate } from "@/lib/cache";
 
 type Params = { params: Promise<{ certNo: string }> };
 
@@ -37,6 +38,8 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   // 徽章回链（方案③第二阶段）：撤销后回调门户回写 Product.certStatus
   void notifyPortalCertStatus({ certNo, status: "REVOKED" });
+  // 缓存失效（状态变更，核验结果从 DB 重新读 → 立即 NOT_FOUND）
+  cacheInvalidate(`cert:${certNo}`);
 
   // 审计（等保三级）：撤销写审计日志
   await writeAuditLog({

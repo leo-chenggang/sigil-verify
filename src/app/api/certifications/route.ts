@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/rbac";
 import { ok, fail, Err } from "@/lib/error";
 import { notifyPortalCertStatus } from "@/lib/portalCallback";
 import { writeAuditLog } from "@/lib/auditLog";
+import { cacheInvalidate } from "@/lib/cache";
 
 export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
 
@@ -125,6 +126,8 @@ export async function POST(req: NextRequest) {
 
   // 徽章回链（方案③第二阶段）：签发后回调门户回写 Product.certStatus（fire-and-forget 不阻塞主流程）
   void notifyPortalCertStatus({ certNo, status: "ACTIVE" });
+  // 缓存失效（新证书签发，核验结果从 DB 重新读）
+  cacheInvalidate(`cert:${certNo}`);
 
   // 审计（等保三级）：签发写审计日志
   await writeAuditLog({

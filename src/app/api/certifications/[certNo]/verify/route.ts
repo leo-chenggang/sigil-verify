@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sha256Hex } from "@/lib/hash";
 import { ok, fail, Err } from "@/lib/error";
+import { cacheGet, cacheSet } from "@/lib/cache";
 
 export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
 import { rateLimit, clientIp } from "@/lib/rateLimit";
@@ -18,6 +19,12 @@ export async function GET(req: NextRequest, { params }: Params) {
     return NextResponse.json(fail(Err.RATE_LIMIT, "核验过于频繁，请稍后再试"), { status: 429 });
   }
   const { certNo } = await params;
+
+  // 缓存命中（GENUINE 结果缓存 60s，高频读降 DB 压力；NOT_FOUND/EXPIRED 不缓存因状态可能变）
+  const cached = cacheGet<{ status: string; data: Record<string, unknown> }>(`cert:${certNo}`);
+  if (cached) {
+    return NextResponse.json(ok(cached.data));
+  }
 
   // 核验日志（复制检测，BrandedMark 模式）：记录每次公开核验（fire-and-forget）
   const ua = req.headers.get("user-agent") ?? "";
@@ -57,26 +64,28 @@ export async function GET(req: NextRequest, { params }: Params) {
   });
   const dupAlert = dupCount > 5;
 
-  return NextResponse.json(
-    ok({
-      verified: true,
-      status: "GENUINE",
-      certNo: cert.certNo,
-      certBody: cert.certBody,
-      supplier: cert.supplier.companyName,
-      scope: cert.scope,
-      certType: cert.certType,
-      validFrom: cert.validFrom,
-      validTo: cert.validTo,
-      origin: cert.origin,
-      material: cert.material,
-      manufactureDate: cert.manufactureDate,
-      dupAlert,
-      anchor: cert.anchor
-        ? { txid: cert.anchor.txid, anchorStatus: cert.anchor.anchorStatus }
-        : null,
-    })
-  );
+  const resultData = {
+    verified: true,
+    status: "GENUINE",
+    certNo: cert.certNo,
+    certBody: cert.certBody,
+    supplier: cert.supplier.companyName,
+    scope: cert.scope,
+    certType: cert.certType,
+    validFrom: cert.validFrom,
+    validTo: cert.validTo,
+    origin: cert.origin,
+    material: cert.material,
+    manufactureDate: cert.manufactureDate,
+    dupAlert,
+    anchor: cert.anchor
+      ? { txid: cert.anchor.txid, anchorStatus: cert.anchor.anchorStatus }
+      : null,
+  };
+  // 缓存 GENUINE 结果 60s（高频读降 DB 压力；签发/暂停/撤销时主动 invalidate）
+  cacheSet(`cert:${certNo}`, resultData);
+
+  return NextResponse.json(ok(resultData));
 }
 
 // 上传文件核验（主动核验通道：服务端重算 SHA-256 → 比对链上哈希）
