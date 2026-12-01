@@ -305,6 +305,10 @@ model Certification {
   status      CertStatus     @default(ACTIVE)
   isVoluntary Boolean        @default(false) // 自愿性证书（限 5 年展示）
   anchorId    String?        @unique // 链上锚定记录（外键）
+  // 产品溯源字段（大型项目标准，Aura/Uverify 模式）：产地/材料/制造日期
+  origin         String? // 产地
+  material       String? // 材料
+  manufactureDate DateTime? // 制造日期
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 

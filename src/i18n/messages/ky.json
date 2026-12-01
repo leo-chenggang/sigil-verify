@@ -37,7 +37,10 @@
     "colTxid": "Чынжырдагы TX",
     "anchorPending": "Тиркөө күтүүдө (хэш жазылды)",
     "dupAlert": "Тез-тез текшерүү, текшерүүгө жөнөтүлдү",
-    "scanFailed": "QR сканерлөө ишке ашпады, кайра аракет кылыңыз же номерди кол менен киргизиңиз"
+    "scanFailed": "QR сканерлөө ишке ашпады, кайра аракет кылыңыз же номерди кол менен киргизиңиз",
+    "colOrigin": "Чыгышы",
+    "colMaterial": "Материал",
+    "colManufactureDate": "Өндүрүү датасы"
   },
   "login": {
     "title": "Кирүү",
@@ -82,7 +85,22 @@
     "issueRequired": "Номер/жеткирүүчү/аймак/даталар талап кылынат",
     "issueFailed": "Берүү ишке ашпады",
     "cancel": "Жокко чыгаруу",
-    "issueSubmit": "Жөнөтүү"
+    "issueSubmit": "Жөнөтүү",
+    "issueOrigin": "Чыгышы",
+    "issueMaterial": "Материал",
+    "issueManufactureDate": "Өндүрүү датасы",
+    "auditTab": "Аудит журналы",
+    "verifyLogTab": "Текшерүү журналы",
+    "colTime": "Убакыт",
+    "colActor": "Аракет кылуучу",
+    "colAction": "Аракет",
+    "colTarget": "Максат",
+    "hotTitle": "Ысык текшерүүлөр (10 мүн)",
+    "hotCount": "саны",
+    "statsTotal": "Баары",
+    "statsActive": "Активдүү",
+    "statsExpiring": "Мөөнөтү бүтөт",
+    "statsRevoked": "Жокко чыгарылды"
   },
   "supplier": {
     "badge": "Жеткирүүчү сертификациясы",

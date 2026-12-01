@@ -37,7 +37,10 @@
     "colTxid": "鏈上交易",
     "anchorPending": "錨定待確認（哈希已記錄）",
     "dupAlert": "偵測到頻繁核驗，已轉人工複核",
-    "scanFailed": "二維碼掃描失敗，請重試或手動輸入編號"
+    "scanFailed": "二維碼掃描失敗，請重試或手動輸入編號",
+    "colOrigin": "產地",
+    "colMaterial": "材料",
+    "colManufactureDate": "製造日期"
   },
   "login": {
     "title": "登入",
@@ -82,7 +85,22 @@
     "issueRequired": "證書編號/供應商/範圍/日期必填",
     "issueFailed": "簽發失敗",
     "cancel": "取消",
-    "issueSubmit": "提交簽發"
+    "issueSubmit": "提交簽發",
+    "issueOrigin": "產地",
+    "issueMaterial": "材料",
+    "issueManufactureDate": "製造日期",
+    "auditTab": "審計日誌",
+    "verifyLogTab": "核驗日誌",
+    "colTime": "時間",
+    "colActor": "操作人",
+    "colAction": "動作",
+    "colTarget": "目標",
+    "hotTitle": "熱點核驗（10分鐘）",
+    "hotCount": "次數",
+    "statsTotal": "總數",
+    "statsActive": "活躍",
+    "statsExpiring": "即將過期",
+    "statsRevoked": "已撤銷"
   },
   "supplier": {
     "badge": "商家認證",

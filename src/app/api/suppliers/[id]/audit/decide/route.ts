@@ -6,6 +6,7 @@ import { verifyToken, extractToken } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
 import { canTransitionAudit } from "@/lib/stateMachine";
 import { ok, fail, Err } from "@/lib/error";
+import { writeAuditLog } from "@/lib/auditLog";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -62,6 +63,15 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (updated.count === 0) {
     return NextResponse.json(fail(Err.STATE, "状态已被并发修改，请刷新重试"), { status: 409 });
   }
+
+  // 审计（等保三级）：审核决定写审计日志
+  await writeAuditLog({
+    actorId: user.id, actorRole: user.role, action: `supplier.audit.${action.toLowerCase()}`,
+    targetType: "SUPPLIER", targetId: id,
+    beforeJson: JSON.stringify({ status: audit.status }),
+    afterJson: JSON.stringify({ status: target, note }),
+    ip: req.headers.get("x-forwarded-for") ?? "",
+  });
 
   return NextResponse.json(ok({ auditId: audit.id, newStatus: target }));
 }

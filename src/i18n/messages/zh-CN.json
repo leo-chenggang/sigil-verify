@@ -37,7 +37,10 @@
     "colTxid": "链上交易",
     "anchorPending": "锚定待确认（哈希已记录）",
     "dupAlert": "检测到频繁核验，已转人工复核",
-    "scanFailed": "二维码扫描失败，请重试或手动输入编号"
+    "scanFailed": "二维码扫描失败，请重试或手动输入编号",
+    "colOrigin": "产地",
+    "colMaterial": "材料",
+    "colManufactureDate": "制造日期"
   },
   "login": {
     "title": "登录",
@@ -82,7 +85,22 @@
     "issueRequired": "证书编号/供应商/范围/日期必填",
     "issueFailed": "签发失败",
     "cancel": "取消",
-    "issueSubmit": "提交签发"
+    "issueSubmit": "提交签发",
+    "issueOrigin": "产地",
+    "issueMaterial": "材料",
+    "issueManufactureDate": "制造日期",
+    "auditTab": "审计日志",
+    "verifyLogTab": "核验日志",
+    "colTime": "时间",
+    "colActor": "操作人",
+    "colAction": "动作",
+    "colTarget": "目标",
+    "hotTitle": "热点核验（10分钟）",
+    "hotCount": "次数",
+    "statsTotal": "总数",
+    "statsActive": "活跃",
+    "statsExpiring": "即将过期",
+    "statsRevoked": "已撤销"
   },
   "supplier": {
     "badge": "商家认证",

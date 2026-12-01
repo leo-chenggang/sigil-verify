@@ -37,7 +37,10 @@
     "colTxid": "On-chain TX",
     "anchorPending": "Attestation pending (hash recorded)",
     "dupAlert": "Frequent verification detected, routed for review",
-    "scanFailed": "QR scan failed, please retry or enter the number manually"
+    "scanFailed": "QR scan failed, please retry or enter the number manually",
+    "colOrigin": "Origin",
+    "colMaterial": "Material",
+    "colManufactureDate": "Manufactured"
   },
   "login": {
     "title": "Login",
@@ -82,7 +85,22 @@
     "issueRequired": "certNo / supplier / scope / dates required",
     "issueFailed": "Issue failed",
     "cancel": "Cancel",
-    "issueSubmit": "Submit"
+    "issueSubmit": "Submit",
+    "issueOrigin": "Origin",
+    "issueMaterial": "Material",
+    "issueManufactureDate": "Manufacture date",
+    "auditTab": "Audit Log",
+    "verifyLogTab": "Verification Log",
+    "colTime": "Time",
+    "colActor": "Actor",
+    "colAction": "Action",
+    "colTarget": "Target",
+    "hotTitle": "Hot verifications (10min)",
+    "hotCount": "count",
+    "statsTotal": "Total",
+    "statsActive": "Active",
+    "statsExpiring": "Expiring soon",
+    "statsRevoked": "Revoked"
   },
   "supplier": {
     "badge": "Supplier Certification",

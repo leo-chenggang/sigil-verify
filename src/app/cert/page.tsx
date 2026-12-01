@@ -19,6 +19,9 @@ type VerifyResult = {
   certType?: string;
   validFrom?: string;
   validTo?: string;
+  origin?: string | null;
+  material?: string | null;
+  manufactureDate?: string | null;
   dupAlert?: boolean;
   anchor?: { txid?: string | null; anchorStatus?: string } | null;
 };
@@ -191,6 +194,9 @@ function ResultCard({ result }: { result: VerifyResult }) {
             <Row label={t("cert.colHolder")} value={result.supplier} />
             <Row label={t("cert.colScope")} value={result.scope} />
             <Row label={t("cert.colValidity")} value={`${fmtDate(result.validFrom)} 至 ${fmtDate(result.validTo)}`} />
+            {result.origin && <Row label={t("cert.colOrigin")} value={result.origin} />}
+            {result.material && <Row label={t("cert.colMaterial")} value={result.material} />}
+            {result.manufactureDate && <Row label={t("cert.colManufactureDate")} value={fmtDate(result.manufactureDate)} />}
             {result.anchor?.txid ? (
               <Row
                 label={t("cert.colTxid")}

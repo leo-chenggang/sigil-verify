@@ -37,7 +37,10 @@
     "colTxid": "TX в цепочке",
     "anchorPending": "Ожидание привязки (хэш записан)",
     "dupAlert": "Частая проверка, отправлено на проверку",
-    "scanFailed": "Ошибка сканирования QR, повторите или введите номер вручную"
+    "scanFailed": "Ошибка сканирования QR, повторите или введите номер вручную",
+    "colOrigin": "Происхождение",
+    "colMaterial": "Материал",
+    "colManufactureDate": "Дата производства"
   },
   "login": {
     "title": "Вход",
@@ -82,7 +85,22 @@
     "issueRequired": "Требуются номер/поставщик/область/даты",
     "issueFailed": "Ошибка выдачи",
     "cancel": "Отмена",
-    "issueSubmit": "Отправить"
+    "issueSubmit": "Отправить",
+    "issueOrigin": "Происхождение",
+    "issueMaterial": "Материал",
+    "issueManufactureDate": "Дата производства",
+    "auditTab": "Журнал аудита",
+    "verifyLogTab": "Журнал проверок",
+    "colTime": "Время",
+    "colActor": "Действующее лицо",
+    "colAction": "Действие",
+    "colTarget": "Цель",
+    "hotTitle": "Частые проверки (10 мин)",
+    "hotCount": "кол-во",
+    "statsTotal": "Всего",
+    "statsActive": "Активные",
+    "statsExpiring": "Истекают",
+    "statsRevoked": "Отозваны"
   },
   "supplier": {
     "badge": "Сертификация поставщика",

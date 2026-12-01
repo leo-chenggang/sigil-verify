@@ -40,11 +40,19 @@ export default function VerifyPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const pageSize = 20;
+  // 统计卡片（dashboard）
+  const [stats, setStats] = useState({ active: 0, revoked: 0 });
+  // 日志 tab（MIG_ADMIN 可见：审计日志 + 核验日志）
+  const [logTab, setLogTab] = useState<"audit" | "verify" | null>(null);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [verifyLogs, setVerifyLogs] = useState<any[]>([]);
+  const [hotCerts, setHotCerts] = useState<any[]>([]);
   // 签发弹窗
   const [showIssue, setShowIssue] = useState(false);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [issueForm, setIssueForm] = useState({
     certNo: "", supplierId: "", scope: "", validFrom: "", validTo: "", certType: "PRODUCT",
+    origin: "", material: "", manufactureDate: "",
   });
   const [issueError, setIssueError] = useState<string | null>(null);
 
@@ -90,6 +98,22 @@ export default function VerifyPage() {
     fetchWithAuth("/api/alerts").then((r) => r.json()).then((j) => {
       if (j.code === 0) setAlerts(j.data.list);
     }).catch(() => {});
+    // 统计卡片（活跃 + 已撤销计数）
+    fetchWithAuth("/api/certifications?status=ACTIVE&pageSize=1").then((r) => r.json()).then((j) => {
+      if (j.code === 0) setStats((s) => ({ ...s, active: j.data.total }));
+    }).catch(() => {});
+    fetchWithAuth("/api/certifications?status=REVOKED&pageSize=1").then((r) => r.json()).then((j) => {
+      if (j.code === 0) setStats((s) => ({ ...s, revoked: j.data.total }));
+    }).catch(() => {});
+    // 审计 + 核验日志（MIG_ADMIN）
+    if (role === "MIG_ADMIN") {
+      fetchWithAuth("/api/audit-logs?pageSize=50").then((r) => r.json()).then((j) => {
+        if (j.code === 0) setAuditLogs(j.data.list);
+      }).catch(() => {});
+      fetchWithAuth("/api/verification-logs?pageSize=50").then((r) => r.json()).then((j) => {
+        if (j.code === 0) { setVerifyLogs(j.data.list); setHotCerts(j.data.hot ?? []); }
+      }).catch(() => {});
+    }
   }, []); // 仅挂载加载一次
 
   // 操作：暂停/撤销（危险操作需 confirm 命名记录）
@@ -132,7 +156,7 @@ export default function VerifyPage() {
       const json = await r.json();
       if (json.code === 0) {
         setShowIssue(false);
-        setIssueForm({ certNo: "", supplierId: "", scope: "", validFrom: "", validTo: "", certType: "PRODUCT" });
+        setIssueForm({ certNo: "", supplierId: "", scope: "", validFrom: "", validTo: "", certType: "PRODUCT", origin: "", material: "", manufactureDate: "" });
         load(keyword, status, page);
       } else setIssueError(json.message || t("verify.issueFailed"));
     } catch {
@@ -168,6 +192,14 @@ export default function VerifyPage() {
         </div>
 
         {error && <p style={{ color: "#b12704" }}>{error}</p>}
+
+        {/* 统计卡片（dashboard，大型项目标准） */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginBottom: 16 }}>
+          <StatCard label={t("verify.statsTotal")} value={status === "ALL" ? total : total} color="#008E89" />
+          <StatCard label={t("verify.statsActive")} value={stats.active} color="#10F5A1" />
+          <StatCard label={t("verify.statsExpiring")} value={alerts.length} color="#b8860b" />
+          <StatCard label={t("verify.statsRevoked")} value={stats.revoked} color="#b12704" />
+        </div>
 
         {/* 过期预警消费点 */}
         <section className="sigil-card" style={{ padding: 20, marginBottom: 16 }}>
@@ -296,6 +328,82 @@ export default function VerifyPage() {
             </div>
           )}
         </section>
+
+        {/* 日志 tab（MIG_ADMIN：审计日志 + 核验日志，等保三级审计可查 + 复制检测闭环） */}
+        {role === "MIG_ADMIN" && (
+          <section className="sigil-card" style={{ padding: 20, marginTop: 16 }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+              <button onClick={() => setLogTab(logTab === "audit" ? null : "audit")} className="sigil-btn" style={{ background: logTab === "audit" ? "#10F5A1" : "#f0f2f2", color: logTab === "audit" ? "#0A1624" : "#565959", fontSize: 13 }}>
+                {t("verify.auditTab")}
+              </button>
+              <button onClick={() => setLogTab(logTab === "verify" ? null : "verify")} className="sigil-btn" style={{ background: logTab === "verify" ? "#10F5A1" : "#f0f2f2", color: logTab === "verify" ? "#0A1624" : "#565959", fontSize: 13 }}>
+                {t("verify.verifyLogTab")}
+              </button>
+            </div>
+
+            {logTab === "audit" && (
+              <table className="sigil-table">
+                <thead>
+                  <tr>
+                    <th className="sigil-th">{t("verify.colTime")}</th>
+                    <th className="sigil-th">{t("verify.colActor")}</th>
+                    <th className="sigil-th">{t("verify.colAction")}</th>
+                    <th className="sigil-th">{t("verify.colTarget")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.map((a) => (
+                    <tr key={a.id}>
+                      <td className="sigil-td">{a.createdAt.slice(0, 19).replace("T", " ")}</td>
+                      <td className="sigil-td">{a.actorRole}</td>
+                      <td className="sigil-td">{a.action}</td>
+                      <td className="sigil-td">{a.targetType}:{a.targetId.slice(0, 12)}…</td>
+                    </tr>
+                  ))}
+                  {auditLogs.length === 0 && <tr><td colSpan={4} style={{ padding: 12, textAlign: "center", color: "#565959" }}>{t("verify.empty")}</td></tr>}
+                </tbody>
+              </table>
+            )}
+
+            {logTab === "verify" && (
+              <div>
+                {hotCerts.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <h3 className="sigil-h2" style={{ fontSize: 14 }}>{t("verify.hotTitle")}</h3>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+                      {hotCerts.map((h) => (
+                        <span key={h.certNo} style={{ background: "#fdf3f2", color: "#b12704", padding: "3px 10px", borderRadius: 12, fontSize: 12 }}>
+                          {h.certNo} × {h._count?.certNo ?? h._count ?? "?"}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <table className="sigil-table">
+                  <thead>
+                    <tr>
+                      <th className="sigil-th">{t("verify.colTime")}</th>
+                      <th className="sigil-th">{t("verify.colCertNo")}</th>
+                      <th className="sigil-th">IP</th>
+                      <th className="sigil-th">{t("verify.colStatus")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {verifyLogs.map((v) => (
+                      <tr key={v.id}>
+                        <td className="sigil-td">{v.createdAt.slice(0, 19).replace("T", " ")}</td>
+                        <td className="sigil-td">{v.certNo}</td>
+                        <td className="sigil-td">{v.ip}</td>
+                        <td className="sigil-td">{v.result}</td>
+                      </tr>
+                    ))}
+                    {verifyLogs.length === 0 && <tr><td colSpan={4} style={{ padding: 12, textAlign: "center", color: "#565959" }}>{t("verify.empty")}</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       {/* 签发弹窗 */}
@@ -317,6 +425,11 @@ export default function VerifyPage() {
                 <input type="date" className="sigil-input" value={issueForm.validFrom} onChange={(e) => setIssueForm({ ...issueForm, validFrom: e.target.value })} />
                 <input type="date" className="sigil-input" value={issueForm.validTo} onChange={(e) => setIssueForm({ ...issueForm, validTo: e.target.value })} />
               </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <input placeholder={t("verify.issueOrigin")} className="sigil-input" value={issueForm.origin} onChange={(e) => setIssueForm({ ...issueForm, origin: e.target.value })} />
+                <input placeholder={t("verify.issueMaterial")} className="sigil-input" value={issueForm.material} onChange={(e) => setIssueForm({ ...issueForm, material: e.target.value })} />
+              </div>
+              <input type="date" className="sigil-input" value={issueForm.manufactureDate} onChange={(e) => setIssueForm({ ...issueForm, manufactureDate: e.target.value })} />
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
                 <button onClick={() => setShowIssue(false)} className="sigil-btn" style={{ background: "#f0f2f2", color: "#565959" }}>{t("verify.cancel")}</button>
                 <button onClick={submitIssue} className="sigil-btn" style={{ background: "#10F5A1", color: "#0A1624" }}>{t("verify.issueSubmit")}</button>
@@ -325,6 +438,15 @@ export default function VerifyPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <div className="sigil-card" style={{ padding: 16, borderTop: `3px solid ${color}` }}>
+      <p style={{ fontSize: 12, color: "#565959", marginBottom: 4 }}>{label}</p>
+      <p style={{ fontSize: 24, fontWeight: 700, color: "#0f1111" }}>{value}</p>
     </div>
   );
 }

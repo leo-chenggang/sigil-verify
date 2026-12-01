@@ -7,6 +7,7 @@ import { hasPermission } from "@/lib/rbac";
 import { canTransitionCert } from "@/lib/stateMachine";
 import { ok, fail, Err } from "@/lib/error";
 import { notifyPortalCertStatus } from "@/lib/portalCallback";
+import { writeAuditLog } from "@/lib/auditLog";
 
 type Params = { params: Promise<{ certNo: string }> };
 
@@ -36,6 +37,15 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   // 徽章回链（方案③第二阶段）：暂停后回调门户回写 Product.certStatus
   void notifyPortalCertStatus({ certNo, status: "SUSPENDED" });
+
+  // 审计（等保三级）：暂停写审计日志
+  await writeAuditLog({
+    actorId: user.id, actorRole: user.role, action: "cert.suspend",
+    targetType: "CERTIFICATION", targetId: certNo,
+    beforeJson: JSON.stringify({ status: cert.status }),
+    afterJson: JSON.stringify({ status: "SUSPENDED" }),
+    ip: req.headers.get("x-forwarded-for") ?? "",
+  });
 
   return NextResponse.json(ok({ certNo, newStatus: "SUSPENDED" }));
 }

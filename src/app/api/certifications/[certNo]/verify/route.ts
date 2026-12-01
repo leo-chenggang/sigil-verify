@@ -68,6 +68,9 @@ export async function GET(req: NextRequest, { params }: Params) {
       certType: cert.certType,
       validFrom: cert.validFrom,
       validTo: cert.validTo,
+      origin: cert.origin,
+      material: cert.material,
+      manufactureDate: cert.manufactureDate,
       dupAlert,
       anchor: cert.anchor
         ? { txid: cert.anchor.txid, anchorStatus: cert.anchor.anchorStatus }

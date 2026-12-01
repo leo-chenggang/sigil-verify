@@ -5,6 +5,7 @@ import { verifyToken, extractToken } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
 import { ok, fail, Err } from "@/lib/error";
 import { notifyPortalCertStatus } from "@/lib/portalCallback";
+import { writeAuditLog } from "@/lib/auditLog";
 
 export const dynamic = "force-dynamic"; // 读数据库 GET 防缓存（pitfall 42）
 
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => null);
-  const { certNo, certBody, supplierId, productId, certType, scope, validFrom, validTo, isVoluntary } =
+  const { certNo, certBody, supplierId, productId, certType, scope, validFrom, validTo, isVoluntary, origin, material, manufactureDate } =
     body ?? {};
 
   // 参数校验
@@ -115,12 +116,26 @@ export async function POST(req: NextRequest) {
       validFrom: vf,
       validTo: vt,
       isVoluntary: isVoluntary ?? false,
+      origin: origin ?? null,
+      material: material ?? null,
+      manufactureDate: manufactureDate ? new Date(manufactureDate) : null,
       status: "ACTIVE",
     },
   });
 
   // 徽章回链（方案③第二阶段）：签发后回调门户回写 Product.certStatus（fire-and-forget 不阻塞主流程）
   void notifyPortalCertStatus({ certNo, status: "ACTIVE" });
+
+  // 审计（等保三级）：签发写审计日志
+  await writeAuditLog({
+    actorId: user.id,
+    actorRole: user.role,
+    action: "cert.issue",
+    targetType: "CERTIFICATION",
+    targetId: cert.id,
+    afterJson: JSON.stringify({ certNo, supplierId, scope, validFrom, validTo }),
+    ip: req.headers.get("x-forwarded-for") ?? "",
+  });
 
   return NextResponse.json(ok({ id: cert.id, certNo: cert.certNo }));
 }
