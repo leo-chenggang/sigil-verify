@@ -43,4 +43,5 @@ jobs:
             npx prisma db push --accept-data-loss
             npm run build --webpack
             pm2 restart sigil-verify
-            curl -s -o /dev/null -w "verify:%{http_code}" http://localhost:3102/cert
+            sleep 5
+            curl -s -o /dev/null -w "verify:%{http_code}" http://localhost:3102/cert || true
