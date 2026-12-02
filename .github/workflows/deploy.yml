@@ -17,8 +17,8 @@ jobs:
       # 打包源码（排除 .git/node_modules/.next/.env）
       - name: Tar source
         run: |
-          tar --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='.env' -czf deploy.tar.gz .
-          ls -la deploy.tar.gz
+          tar --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='.env' -czf /tmp/deploy.tar.gz .
+          ls -la /tmp/deploy.tar.gz
 
       # 部署（重试 + keepalive + 幂等 + /api/health 硬门禁）
       # 根因修复：原 appleboy/scp-action 单次 scp 无重试/无 keepalive，GitHub→腾讯云 SSH 抖动即失败。
@@ -38,7 +38,7 @@ jobs:
           ok=0
           for i in 1 2 3 4 5; do
             echo ">>> [scp] upload ${i}/5"
-            scp -i ~/.ssh/deploy_key "${SSHO[@]}" deploy.tar.gz "root@${HOST}:/tmp/deploy.tar.gz" && { ok=1; break; }
+            scp -i ~/.ssh/deploy_key "${SSHO[@]}" /tmp/deploy.tar.gz "root@${HOST}:/tmp/deploy.tar.gz" && { ok=1; break; }
             echo ">>> [scp] failed, retry in 15s"; sleep 15
           done
           [ "$ok" = 1 ] || { echo ">>> [scp] upload failed after 5 attempts"; exit 1; }
