@@ -34,12 +34,17 @@ jobs:
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           SSHO=(-o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR)
 
-          # ── 1. 上传 tar（5 次重试 + 退避，抗 SSH 抖动）──
+          # ── 1. 上传 tar（5 次重试 + 校验和验证 + 退避，抗 SSH 抖动截断）──
+          LOCAL_MD5=$(md5sum /tmp/deploy.tar.gz | awk '{print $1}')
+          echo ">>> local md5: ${LOCAL_MD5}"
           ok=0
           for i in 1 2 3 4 5; do
             echo ">>> [scp] upload ${i}/5"
-            scp -i ~/.ssh/deploy_key "${SSHO[@]}" /tmp/deploy.tar.gz "root@${HOST}:/tmp/deploy.tar.gz" && { ok=1; break; }
-            echo ">>> [scp] failed, retry in 15s"; sleep 15
+            scp -i ~/.ssh/deploy_key "${SSHO[@]}" /tmp/deploy.tar.gz "root@${HOST}:/tmp/deploy.tar.gz" || { echo ">>> [scp] transfer failed"; sleep 15; continue; }
+            REMOTE_MD5=$(ssh -i ~/.ssh/deploy_key "${SSHO[@]}" "root@${HOST}" 'md5sum /tmp/deploy.tar.gz' | awk '{print $1}')
+            echo ">>> remote md5: ${REMOTE_MD5}"
+            if [ "${LOCAL_MD5}" = "${REMOTE_MD5}" ]; then ok=1; break; fi
+            echo ">>> [scp] checksum mismatch, retry in 15s"; sleep 15
           done
           [ "$ok" = 1 ] || { echo ">>> [scp] upload failed after 5 attempts"; exit 1; }
 
