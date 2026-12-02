@@ -2,6 +2,7 @@
 // 逆向區塊鏈存證平台（anchor 模式）：把 payloadHash 寫入鏈上交易，任何人憑 txHash 在 Etherscan 驗證
 // 降級策略：鏈未配置/不可用 → anchorStatus=PENDING/FAILED，不阻斷認證流程（鐵律：禁硬編碼密鑰，密鑰只在環境變量）
 import { ethers } from "ethers";
+import { logger } from "@/lib/logger";
 
 export interface AnchorResult {
   status: "anchored" | "pending" | "failed";
@@ -36,7 +37,9 @@ export async function anchorPayloadOnChain(payloadHash: string): Promise<AnchorR
     if (!receipt) return { status: "failed", error: "交易未確認（receipt null）" };
     return { status: "anchored", txHash: receipt.hash, blockHeight: receipt.blockNumber };
   } catch (err) {
-    return { status: "failed", error: err instanceof Error ? err.message : String(err) };
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.error("链上锚定失败", undefined, { error: msg, payloadHash });
+    return { status: "failed", error: msg };
   }
 }
 
