@@ -14,16 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 打包源码（排除 .git/node_modules/.next/.env）
-      - name: Tar source
-        run: |
-          tar --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='.env' -czf /tmp/deploy-verify.tar.gz .
-          ls -la /tmp/deploy-verify.tar.gz
-
-      # 部署（重试 + keepalive + 幂等 + 校验和验证 + /api/health 硬门禁）
-      # 根因修复：① tar 输出写 /tmp 消除自归档 ② scp 加 md5 校验和验证抗截断
-      # ③ 每项目独立 /tmp 路径防并发互相覆盖（portal 用 deploy-portal.tar.gz）
-      - name: Deploy to server
+      # rsync 增量同步 + --delete 清残留 + 断点续传，替代 tar+scp（根治抖动截断与跨项目 /tmp 覆盖）
+      - name: Deploy via rsync + remote build
         env:
           HOST: ${{ secrets.SERVER_HOST }}
           KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -32,26 +24,23 @@ jobs:
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          SSHO=(-o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR)
+          SSH_OPTS="-o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR"
 
-          # ── 1. 上传 tar（5 次重试 + 校验和验证 + 退避，抗 SSH 抖动截断）──
-          LOCAL_MD5=$(md5sum /tmp/deploy-verify.tar.gz | awk '{print $1}')
-          echo ">>> local md5: ${LOCAL_MD5}"
+          # ── 1. rsync 同步源码（--delete 清残留 + 增量 + 断点续传，5 次重试）──
           ok=0
           for i in 1 2 3 4 5; do
-            echo ">>> [scp] upload ${i}/5"
-            scp -i ~/.ssh/deploy_key "${SSHO[@]}" /tmp/deploy-verify.tar.gz "root@${HOST}:/tmp/deploy-verify.tar.gz" || { echo ">>> [scp] transfer failed"; sleep 15; continue; }
-            REMOTE_MD5=$(ssh -i ~/.ssh/deploy_key "${SSHO[@]}" "root@${HOST}" 'md5sum /tmp/deploy-verify.tar.gz' | awk '{print $1}')
-            echo ">>> remote md5: ${REMOTE_MD5}"
-            if [ "${LOCAL_MD5}" = "${REMOTE_MD5}" ]; then ok=1; break; fi
-            echo ">>> [scp] checksum mismatch, retry in 15s"; sleep 15
+            echo ">>> [rsync] sync ${i}/5"
+            rsync -az --delete --partial --no-owner --no-group \
+              --exclude='.git' --exclude='node_modules' --exclude='.next' --exclude='.env' \
+              -e "ssh -i ~/.ssh/deploy_key ${SSH_OPTS}" \
+              ./ "root@${HOST}:/var/www/sigil-verify/" && { ok=1; break; }
+            echo ">>> [rsync] failed, retry in 15s"; sleep 15
           done
-          [ "$ok" = 1 ] || { echo ">>> [scp] upload failed after 5 attempts"; exit 1; }
+          [ "$ok" = 1 ] || { echo ">>> [rsync] failed after 5 attempts"; exit 1; }
 
-          # ── 2. 远程部署（幂等，3 次重试 + 健康检查硬门禁）──
+          # ── 2. 远程 build + restart + 健康检查（幂等，3 次重试）──
           REMOTE='set -e
           cd /var/www/sigil-verify
-          tar xzf /tmp/deploy-verify.tar.gz
           npm install --registry=https://registry.npmmirror.com --no-audit --no-fund
           npx prisma db push --accept-data-loss
           npm run build
@@ -64,7 +53,7 @@ jobs:
           ok=0
           for i in 1 2 3; do
             echo ">>> [deploy] remote ${i}/3"
-            ssh -i ~/.ssh/deploy_key "${SSHO[@]}" "root@${HOST}" "$REMOTE" && { ok=1; break; }
+            ssh -i ~/.ssh/deploy_key ${SSH_OPTS} "root@${HOST}" "$REMOTE" && { ok=1; break; }
             echo ">>> [deploy] failed, retry in 15s"; sleep 15
           done
           [ "$ok" = 1 ] || { echo ">>> [deploy] failed after 3 attempts"; exit 1; }
