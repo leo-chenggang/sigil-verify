@@ -10,6 +10,9 @@ export type CertStatusChange = {
   certNo: string;
   status: "ACTIVE" | "SUSPENDED" | "REVOKED" | "EXPIRED";
   supplierRef?: string;
+  anchorTxid?: string; // 链上交易哈希（锚定 CONFIRMED 后回链，portal 引用对账）
+  anchorStatus?: "PENDING" | "CONFIRMED" | "FAILED";
+  anchorHash?: string; // 链上存证哈希（payloadHash，买家可凭此对账）
 };
 
 // 指数退避 + jitter（Stripe 模式）：1s → 2s → 4s，最多 3 次，全败后落 DLQ

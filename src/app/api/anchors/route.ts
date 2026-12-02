@@ -1,10 +1,13 @@
-// POST /api/anchors — 链上锚定（CERT_OFFICER/ADMIN，降级路径：先落哈希 anchorStatus=PENDING）
-// 对齐 ADR-011：第一阶段不接链 SDK，只落 contentSha256 + payloadHash，链服务接入后补 CONFIRMED
+// POST /api/anchors — 链上锚定（CERT_OFFICER/ADMIN，先落哈希 PENDING → 尝试真实上链 → CONFIRMED/FAILED）
+// 对齐 ADR-011 第二阶段：接入 EVM 链 SDK（ethers），把 payloadHash 写入以太坊 0 值交易，凭 txHash 在 Etherscan 验证
+// 降级策略：链未配置/不可用 → anchorStatus=PENDING/FAILED，不阻断认证流程（可经 confirm 端点幂等重试）
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyToken, extractToken } from "@/lib/auth";
 import { hasPermission } from "@/lib/rbac";
 import { payloadHash } from "@/lib/hash";
+import { attemptAnchorOnChain } from "@/lib/anchorService";
+import { notifyPortalCertStatus } from "@/lib/portalCallback";
 import { ok, fail, Err } from "@/lib/error";
 
 export async function POST(req: NextRequest) {
@@ -43,8 +46,8 @@ export async function POST(req: NextRequest) {
   // 规范化 payload 哈希（实际上链值）——去掉 ts 保证确定性，幂等重试同一 payloadHash（金鱼 drift 3.3）
   const ph = payloadHash({ anchorRefType, anchorRefId, contentSha256, meta: meta ?? {} });
 
-  // 降级路径：先落哈希 PENDING（已交付哈希完整性），链 SDK 第二阶段接入后补 CONFIRMED
-  const anchor = await prisma.blockchainAnchor.create({
+  // 先落哈希 PENDING（已交付哈希完整性），再尝试真实上链补 CONFIRMED
+  let anchor = await prisma.blockchainAnchor.create({
     data: {
       anchorRefType,
       anchorRefId,
@@ -63,5 +66,24 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return NextResponse.json(ok({ id: anchor.id, anchorStatus: anchor.anchorStatus, payloadHash: ph }));
+  // ── 真实上链（状态机 PENDING→CONFIRMED/FAILED）──
+  anchor = await attemptAnchorOnChain(anchor.id, ph);
+
+  // 锚定 CONFIRMED 后：证书锚定回链门户同步 anchor txid/hash（portal 引用对账，买家可凭 txHash 在 Etherscan 验证）
+  if (anchor.anchorStatus === "CONFIRMED" && anchorRefType === "CERTIFICATION") {
+    const cert = await prisma.certification.findUnique({ where: { id: anchorRefId } });
+    if (cert) {
+      void notifyPortalCertStatus({
+        certNo: cert.certNo,
+        status: cert.status as "ACTIVE" | "SUSPENDED" | "REVOKED" | "EXPIRED",
+        anchorTxid: anchor.txid ?? undefined,
+        anchorStatus: "CONFIRMED",
+        anchorHash: ph,
+      });
+    }
+  }
+
+  return NextResponse.json(
+    ok({ id: anchor.id, anchorStatus: anchor.anchorStatus, txid: anchor.txid, payloadHash: ph })
+  );
 }

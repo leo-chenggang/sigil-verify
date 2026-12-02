@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Html5Qrcode } from "html5-qrcode";
 
-const EXPLORER = process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER; // 如 https://explorer.xxx/tx/（链选型确定后配置）
+const EXPLORER = process.env.NEXT_PUBLIC_BLOCKCHAIN_EXPLORER || "https://sepolia.etherscan.io/tx/"; // 默认 Sepolia Etherscan（配置 NEXT_PUBLIC_BLOCKCHAIN_EXPLORER 可切主网 etherscan.io/tx/）
 
 type VerifyResult = {
   verified: boolean;
