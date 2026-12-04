@@ -46,6 +46,8 @@ export async function signRefreshToken(userId: string): Promise<string> {
 }
 
 // 校验 JWT（失败返回 null，不抛错；吊销检查：jti 在黑名单则拒绝）
+// 统一 resolve（手册「resolve 统一」铁律）：SSO 场景 token 带 supplierLicenseNo（uscc）无 supplierId 时，
+// 在此统一 resolve 为 supplierId，所有端点自动获得正确主体，避免各端点散落内联兜底。
 export async function verifyToken(token: string): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecret());
@@ -55,11 +57,21 @@ export async function verifyToken(token: string): Promise<SessionUser | null> {
       const revoked = await prisma.tokenRevocation.findUnique({ where: { jti } });
       if (revoked) return null;
     }
+    let supplierId: string | undefined = (payload.supplierId as string | undefined) ?? undefined;
+    const supplierLicenseNo: string | undefined = (payload.supplierLicenseNo as string | undefined) ?? undefined;
+    // SSO 兜底：SUPPLIER 角色带营业执照号但无 supplierId 时，resolve 为 supplierId（跨项目 SSO 闭环）
+    // 兼容双字段匹配：portal 的 Supplier.licenseNo（营业执照）可关联 verify 的 CertSupplier.licenseNo 或 uscc（统一社会信用代码）
+    if (payload.role === "SUPPLIER" && !supplierId && supplierLicenseNo) {
+      const s = await prisma.certSupplier.findFirst({
+        where: { OR: [{ uscc: supplierLicenseNo }, { licenseNo: supplierLicenseNo }] },
+      });
+      supplierId = s?.id ?? undefined;
+    }
     return {
       id: payload.sub as string,
       role: payload.role as CertRole,
-      supplierId: (payload.supplierId as string) ?? undefined,
-      supplierLicenseNo: (payload.supplierLicenseNo as string) ?? undefined,
+      supplierId,
+      supplierLicenseNo,
       jti,
     };
   } catch {
